@@ -1,0 +1,3349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>工位一体机 · 缝纫线 MES 交互原型</title>
+<style>
+  :root{
+    --bg:#05070A;
+    --screen:#0E1216;
+    --panel:#141A1F;
+    --panel-2:#192027;
+    --line:#232B32;
+    --line-2:#2E383F;
+    --txt:#E7ECF0;
+    --dim:#8A96A2;
+    --dim-2:#5A6673;
+    --amber:#F0A63C;
+    --amber-soft:rgba(240,166,60,.12);
+    --ok:#37C98B;
+    --ok-soft:rgba(55,201,139,.12);
+    --alarm:#FF4B45;
+    --alarm-soft:rgba(255,75,69,.12);
+    --info:#4C9BFF;
+    --r:4px;
+    --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",sans-serif;
+    --mono:"DIN Alternate","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--txt);font-family:var(--font);
+    font-size:14px;line-height:1.55;overflow:hidden;
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;outline:none}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#2C3640;border-radius:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- 设备外框 ---------- */
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:0 0 66px;
+    background:radial-gradient(80% 70% at 50% 30%,#0B1015 0%,#040608 100%)}
+  .device{position:relative;padding:20px 20px 46px;background:#090C0F;border:1px solid #1B232A;border-radius:10px;
+    box-shadow:0 50px 140px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.02) inset;transform-origin:center center}
+  .device::after{content:"";position:absolute;inset:8px 8px 34px;border:1px solid #171f26;border-radius:4px;pointer-events:none}
+  .brand{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:10px;letter-spacing:.5em;color:#3C4750;font-weight:600}
+  .screen{position:relative;width:1280px;height:800px;overflow:hidden;background:var(--screen);border-radius:2px;
+    background-image:radial-gradient(120% 80% at 50% -10%,#151D24 0%,#0E1216 55%,#0B0F13 100%);display:flex;flex-direction:column}
+
+  /* ---------- 通用 ---------- */
+  .view{position:absolute;inset:0;display:none;flex-direction:column}
+  .view.is-on{display:flex}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+  .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+  .ph h3{font-size:13px;font-weight:600;letter-spacing:.02em}
+  .tag{font-size:10px;letter-spacing:.06em;padding:2px 6px;border-radius:2px;border:1px solid var(--line-2);color:var(--dim)}
+  .tag--live{color:var(--ok);border-color:rgba(55,201,139,.32);background:var(--ok-soft)}
+  .tag--amber{color:var(--amber);border-color:rgba(240,166,60,.3);background:var(--amber-soft)}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;
+    border-bottom:1px solid var(--line);background:rgba(18,23,28,.7)}
+  .tb-left{display:flex;align-items:center;gap:14px;min-width:0}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(55,201,139,.16)}
+  .st-loc{font-size:13px;color:var(--txt);letter-spacing:.02em}
+  .st-code{font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.08em}
+  .vsep{width:1px;height:16px;background:var(--line-2)}
+  .tb-right{display:flex;align-items:center;gap:6px}
+  .clock{font-family:var(--mono);font-size:13px;color:var(--dim);letter-spacing:.04em;margin-right:8px}
+  .boost-chip{display:none;align-items:center;height:26px;padding:0 9px;margin-right:8px;border-radius:13px;
+    border:1px solid rgba(240,166,60,.42);background:var(--amber-soft);color:var(--amber);
+    font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+  .boost-chip.is-on{display:inline-flex}
+  .boost-chip:hover{background:rgba(240,166,60,.2)}
+  .boost-pop{position:absolute;right:18px;top:50px;z-index:85;width:252px;display:none;
+    background:#19222A;border:1px solid #35414B;border-radius:6px;box-shadow:0 22px 54px rgba(0,0,0,.72);overflow:hidden}
+  .boost-pop.is-on{display:block;animation:pop .14s ease-out}
+  .boost-pop__head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;
+    border-bottom:1px solid #2A343D;background:rgba(255,255,255,.02);font-size:10.5px;letter-spacing:.1em;color:var(--dim)}
+  .boost-pop__head span:last-child{font-family:var(--mono);letter-spacing:0;color:var(--dim-2)}
+  .boost-opt{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:10px 12px;font-size:12.5px;color:var(--dim);border-bottom:1px solid rgba(255,255,255,.045);text-align:left}
+  .boost-opt:last-child{border-bottom:0}
+  .boost-opt:hover{background:#212B34;color:var(--txt)}
+  .boost-opt b{font-family:var(--mono);font-size:12.5px;color:var(--txt);min-width:34px}
+  .boost-opt i{font-style:normal;font-size:10.5px;color:var(--dim-2);margin-left:auto}
+  .boost-opt.is-on{background:rgba(240,166,60,.14);color:#F5C889}
+  .boost-opt.is-on b{color:var(--amber)}
+  .boost-opt.is-on i{color:#A98B5C}
+  .st-code{cursor:default;user-select:none}
+  .icon-btn{width:36px;height:36px;display:grid;place-items:center;border-radius:3px;color:var(--dim);transition:.16s}
+  .icon-btn:hover{background:var(--panel-2);color:var(--txt)}
+  .icon-btn svg{width:17px;height:17px}
+  .user-btn{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:3px;background:var(--panel)}
+  .user-btn:hover{border-color:var(--line-2)}
+  .avatar{width:24px;height:24px;border-radius:50%;background:#26313A;display:grid;place-items:center;font-size:11px;color:var(--amber);border:1px solid #33404A}
+  .user-btn span.name{font-size:12px;color:var(--txt)}
+  .user-btn svg{width:12px;height:12px;color:var(--dim-2)}
+  .demo-btn{display:none;align-items:center;gap:6px;height:36px;padding:0 11px;border:1px solid var(--line-2);border-radius:3px;font-size:12px;color:var(--dim)}
+  .demo-btn svg{width:14px;height:14px}
+  body.tools-on .demo-btn{display:flex}
+  .demo-btn.is-on{color:#0B0F12;background:var(--amber);border-color:var(--amber);font-weight:600}
+
+  /* ---------- 首页 ---------- */
+  .home{flex:1;display:grid;grid-template-columns:296px minmax(0,1fr) 190px;gap:14px;padding:14px 20px 0;min-height:0}
+  .col{min-height:0}
+  .col-left{display:flex;flex-direction:column}
+  .orders{flex:1;overflow:auto;padding:4px 0}
+  .order{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);cursor:default}
+  .order:last-child{border-bottom:0}
+  .order.is-active{background:rgba(240,166,60,.05);box-shadow:inset 2px 0 0 var(--amber)}
+  .order__top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .order__no{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.03em}
+  .order__qty{font-family:var(--mono);font-size:11px;color:var(--txt)}
+  .order__name{font-size:12.5px;margin-top:4px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .order__proc{font-size:11px;color:var(--dim-2);margin-top:1px}
+  .bar{height:4px;background:#1F272E;border-radius:2px;margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ok);border-radius:2px;transition:width .4s}
+  .bar i.is-done{background:var(--amber)}
+  .ord-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--dim)}
+  .ord-foot b{font-family:var(--mono);color:var(--amber);font-size:13px}
+
+  .col-center{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px}
+  .stat label{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--dim-2)}
+  .stat b{display:block;font-family:var(--mono);font-size:22px;font-variant-numeric:tabular-nums;color:var(--txt);line-height:1.3;margin-top:1px}
+  .stat b.amber{color:var(--amber)}
+  .stat span{font-size:10px;color:var(--dim-2)}
+
+  .counter{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;padding:22px 0 20px;min-height:0;
+    background:linear-gradient(180deg,rgba(20,26,31,.9),rgba(14,18,22,.9));border:1px solid var(--line);border-radius:var(--r);position:relative;overflow:hidden}
+  .counter::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 50%,rgba(240,166,60,.09),transparent 70%);pointer-events:none}
+  .counter__head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);letter-spacing:.1em;z-index:1}
+  .counter__head em{font-style:normal;font-size:10.5px;color:var(--dim-2);letter-spacing:.02em;padding-left:8px;border-left:1px solid var(--line-2)}
+  .counter__value{font-family:var(--mono);font-size:150px;line-height:1;font-weight:500;color:var(--amber);align-self:center;
+    letter-spacing:-.02em;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;z-index:1;
+    text-shadow:0 0 46px rgba(240,166,60,.22);transition:transform .08s}
+  .counter__value:active{transform:scale(.985)}
+  .counter__value.is-live{color:#FFC46B}
+  .counter__foot{width:min(430px,68%);z-index:1}
+  .counter__track{height:3px;background:#1F272E;border-radius:2px;margin-top:0;width:100%}
+  .counter__fill{height:100%;width:0;background:linear-gradient(90deg,#B4762A,var(--amber));border-radius:2px;transition:width .5s}
+  .counter__meta{display:flex;justify-content:space-between;margin-top:6px;font-family:var(--mono);font-size:10.5px;color:var(--dim-2)}
+
+  .actions{display:flex;align-items:stretch;gap:10px;height:96px}
+  .big-btn{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 22px;border-radius:var(--r);
+    background:var(--amber);color:#0A0D10;border:1px solid #FFBB5C;box-shadow:0 10px 30px rgba(240,166,60,.16)}
+  .big-btn:hover{filter:brightness(1.05)}
+  .big-btn strong{font-size:22px;font-weight:600;letter-spacing:.02em;line-height:1.2}
+  .big-btn span{font-size:11px;color:rgba(10,13,16,.62);letter-spacing:.04em}
+  .reset-btn{width:96px;height:96px;border-radius:50%;border:1px solid var(--line-2);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;align-self:center}
+  .reset-btn:hover{border-color:var(--amber);background:var(--amber-soft)}
+  .reset-btn:hover strong{color:var(--amber)}
+  .reset-btn strong{font-size:18px;letter-spacing:.06em}
+  .reset-btn em{font-style:normal;font-size:10px;color:var(--dim-2)}
+
+  .col-right{display:flex;flex-direction:column;gap:8px}
+  .set-btn{height:34px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:var(--r);
+    background:var(--panel);font-size:12px;color:var(--dim)}
+  .set-btn:hover{color:var(--txt);border-color:var(--line-2)}
+  .set-btn svg{width:14px;height:14px}
+  .schemes{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+  /* 方案超过 5 组时自动收紧，避免第 6 组起被裁在可视区外 */
+  .schemes.is-dense{gap:6px}
+  .schemes.is-dense .scheme{min-height:44px;max-height:62px;padding:0 10px}
+  .schemes.is-dense .scheme__num{font-size:13px}
+  .schemes.is-dense .scheme__name{font-size:10px}
+  .schemes-head{display:flex;align-items:center;justify-content:space-between;height:16px;padding:0 2px}
+  .schemes-head span{font-size:10px;letter-spacing:.14em;color:var(--dim-2)}
+  .mini-btn{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--dim-2);padding:0 2px}
+  .mini-btn:hover{color:var(--amber)}
+  .mini-btn svg{width:11px;height:11px}
+  .scheme{flex:1 1 0;min-height:52px;max-height:82px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:0 12px;text-align:left;
+    border:1px solid var(--line);border-radius:var(--r);background:var(--panel);position:relative}
+  .scheme:hover{border-color:var(--line-2)}
+  .scheme__txt{min-width:0}
+  .scheme__num{display:block;font-family:var(--mono);font-size:15px;color:var(--dim);line-height:1.2}
+  .scheme__name{display:block;font-size:10.5px;color:var(--dim-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .scheme__dot{width:6px;height:6px;border-radius:50%;background:#2E383F}
+  .scheme.is-on{border-color:rgba(240,166,60,.5);background:var(--amber-soft)}
+  .scheme.is-on .scheme__num{color:var(--amber)}
+  .scheme.is-on .scheme__name{color:#C9A46E}
+  .scheme.is-on .scheme__dot{background:var(--amber);box-shadow:0 0 0 3px rgba(240,166,60,.16)}
+
+  /* ---------- 底部动作条 ---------- */
+  .dock{flex:0 0 76px;display:flex;align-items:center;gap:10px;padding:0 20px;border-top:1px solid var(--line);background:rgba(18,23,28,.6)}
+  .dock-btn{height:48px;min-width:132px;display:flex;align-items:center;gap:9px;padding:0 15px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:13px}
+  .dock-btn svg{width:17px;height:17px;color:var(--dim)}
+  .dock-btn:hover{border-color:var(--line-2);background:var(--panel-2)}
+  .dock-btn small{font-size:10px;color:var(--dim-2);letter-spacing:.03em}
+  .dock-btn--warn{border-color:rgba(255,75,69,.3)}
+  .dock-btn--warn svg{color:var(--alarm)}
+  .dock-spacer{flex:1}
+  .dock-hint{font-size:11.5px;color:var(--dim-2);text-align:right;line-height:1.5}
+  .dock-hint b{font-family:var(--mono);color:var(--dim);font-weight:500}
+  .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--alarm);color:#fff;font-size:10px;
+    display:inline-grid;place-items:center;font-family:var(--mono)}
+
+  /* ---------- 登录 ---------- */
+  #view-login{justify-content:center;align-items:center;background:radial-gradient(70% 60% at 50% 30%,#151E25 0%,#0C1014 60%)}
+  .login{width:392px}
+  .login__brand{text-align:center;margin-bottom:34px}
+  .login__mark{font-size:15px;letter-spacing:.44em;color:var(--dim-2);font-weight:600;margin-bottom:14px}
+  .login__title{font-size:25px;font-weight:600;letter-spacing:.02em}
+  .login__sub{font-size:12px;color:var(--dim-2);margin-top:6px;letter-spacing:.06em}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11px;color:var(--dim-2);letter-spacing:.08em;margin-bottom:6px}
+  .input-wrap{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+  .input-wrap:focus-within{border-color:rgba(240,166,60,.55);box-shadow:0 0 0 3px rgba(240,166,60,.08)}
+  .input-wrap svg{width:16px;height:16px;color:var(--dim-2);flex:0 0 auto}
+  .input-wrap input{flex:1;height:100%;font-size:14px}
+  .input-wrap input::placeholder{color:#4E5A66}
+  .login__row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 22px;font-size:12px;color:var(--dim)}
+  .check{display:flex;align-items:center;gap:7px;cursor:pointer}
+  .check input{appearance:none;width:15px;height:15px;border:1px solid var(--line-2);border-radius:2px;background:var(--panel);position:relative}
+  .check input:checked{background:var(--amber);border-color:var(--amber)}
+  .check input:checked::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border-right:2px solid #0A0D10;border-bottom:2px solid #0A0D10;transform:rotate(42deg)}
+  .login__btn{width:100%;height:50px;border-radius:var(--r);background:var(--amber);color:#0A0D10;font-size:15px;font-weight:600;letter-spacing:.1em}
+  .login__btn:hover{filter:brightness(1.06)}
+  .login__err{height:18px;margin-top:10px;font-size:12px;color:var(--alarm);text-align:center;letter-spacing:.02em}
+  .login__foot{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:10.5px;color:#3C4750;letter-spacing:.06em}
+
+  /* ---------- 二级页 ---------- */
+  .subhead{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line);background:rgba(18,23,28,.7)}
+  .back-btn{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:3px;font-size:12px;color:var(--dim)}
+  .back-btn:hover{color:var(--txt);border-color:var(--line-2)}
+  .back-btn svg{width:14px;height:14px}
+  .subhead h2{font-size:15px;font-weight:600;letter-spacing:.02em}
+  .subhead .meta{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.05em}
+
+  .settings{flex:1;display:grid;grid-template-columns:186px minmax(0,1fr);min-height:0}
+  .snav{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+  .snav button{height:40px;text-align:left;padding:0 12px;border-radius:3px;font-size:13px;color:var(--dim)}
+  .snav button:hover{background:var(--panel);color:var(--txt)}
+  .snav button.is-on{background:var(--panel-2);color:var(--txt);box-shadow:inset 2px 0 0 var(--amber)}
+  .sbody{min-height:0;overflow:auto;padding:18px 20px}
+
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .search{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;width:238px}
+  .search svg{width:14px;height:14px;color:var(--dim-2)}
+  .search input{flex:1;font-size:12.5px}
+  .btn{height:38px;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--panel);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--line-2);background:var(--panel-2)}
+  .btn svg{width:14px;height:14px}
+  .btn--primary{background:var(--amber);border-color:var(--amber);color:#0A0D10;font-weight:600}
+  .btn--primary:hover{filter:brightness(1.06);background:var(--amber)}
+  .btn--danger{color:var(--alarm);border-color:rgba(255,75,69,.3)}
+  .btn--danger:hover{background:var(--alarm-soft)}
+
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .tabs button{height:36px;padding:0 14px;font-size:12.5px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs button.is-on{color:var(--txt);border-bottom-color:var(--amber)}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{text-align:left;font-size:10.5px;letter-spacing:.08em;color:var(--dim-2);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.045);color:var(--txt);white-space:nowrap}
+  tbody tr:hover{background:rgba(255,255,255,.018)}
+  td.mono,.mono-cell{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+  .link{color:var(--amber);font-size:12px;padding:2px 4px}
+  .link:hover{text-decoration:underline}
+  .link--danger{color:#E06A66}
+  .pager{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11.5px;color:var(--dim-2)}
+  .pager__btns{display:flex;gap:4px}
+  .pager__btns button{width:28px;height:28px;border:1px solid var(--line);border-radius:3px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .pager__btns button.is-on{background:var(--amber);border-color:var(--amber);color:#0A0D10}
+  .empty{padding:46px 0;text-align:center;font-size:12.5px;color:var(--dim-2)}
+
+  .role-card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:14px 16px;margin-bottom:10px}
+  .role-card__top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .role-card__name{font-size:13.5px;font-weight:600}
+  .role-card__count{font-family:var(--mono);font-size:11px;color:var(--dim-2)}
+  .role-card__acts{display:flex;align-items:center;gap:10px}
+  .role-card__acts .link{font-size:11px}
+  /* 方案阈值编辑（告警方案设置弹层） */
+  .pset{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+  .pset__row{display:grid;grid-template-columns:22px 1fr 104px 22px;align-items:center;gap:8px}
+  .pset__idx{font-family:var(--mono);font-size:11px;color:var(--amber);text-align:center}
+  .pset__in{height:34px;padding:0 9px;border:1px solid var(--line-2);border-radius:3px;background:#0F1418;color:var(--txt);font-size:12.5px;width:100%}
+  .pset__in:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 2px rgba(240,166,60,.12)}
+  .pset__in--num{font-family:var(--mono);text-align:right}
+  .pset__unit{font-size:10.5px;color:var(--dim-2)}
+  .pset__row input[type=radio]{width:14px;height:14px;accent-color:var(--amber);cursor:pointer}
+  .pset__ro{height:34px;display:flex;align-items:center;padding:0 9px;border:1px solid rgba(255,255,255,.05);border-radius:3px;
+    background:rgba(255,255,255,.02);color:var(--dim);font-size:12.5px}
+  .pset__ro.pset__in--num{justify-content:flex-end;font-family:var(--mono);color:var(--amber)}
+  .perms{display:flex;flex-wrap:wrap;gap:6px}
+  .perm{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:2px;font-size:11.5px;color:var(--dim);cursor:pointer}
+  .perm input{appearance:none;width:12px;height:12px;border:1px solid var(--line-2);border-radius:2px;background:#0F1418;position:relative}
+  .perm input:checked{background:var(--ok);border-color:var(--ok)}
+  .perm input:checked::after{content:"";position:absolute;left:3px;top:0;width:4px;height:7px;border-right:2px solid #08100C;border-bottom:2px solid #08100C;transform:rotate(42deg)}
+  .perm:has(input:checked){color:var(--txt);border-color:rgba(55,201,139,.3);background:var(--ok-soft)}
+  .perm--ro{cursor:default;opacity:.8}
+  .perm--ro:hover{border-color:var(--line)}
+  .ro-hint{font-size:11px;color:var(--dim-2);letter-spacing:.02em;padding:3px 8px;border:1px dashed var(--line-2);border-radius:2px}
+
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+  .kv div{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .kv div:nth-child(odd){color:var(--dim-2);background:rgba(255,255,255,.012)}
+  .kv div:nth-child(even){font-family:var(--mono);font-size:12px;color:var(--txt)}
+  .sect-title{font-size:11px;letter-spacing:.1em;color:var(--dim-2);margin:0 0 10px}
+  .sect-title + *{margin-top:0}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-grid .field{margin-bottom:0}
+  .form-grid .field.wide{grid-column:1 / -1}
+
+  /* ---------- 弹层 ---------- */
+  .overlay{position:absolute;inset:0;display:none;z-index:60}
+  .overlay.is-on{display:flex}
+  /* 弹窗/抽屉必须盖在告警蒙板(60)之上，否则「取消告警」的二次确认会被蒙板挡住 */
+  #modalRoot{z-index:95}
+  .mask{position:absolute;inset:0;background:rgba(5,8,11,.82);backdrop-filter:blur(2.5px)}
+  .modal{position:relative;margin:auto;width:452px;background:#131A20;border:1px solid #2A343C;border-radius:6px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;animation:pop .16s ease-out}
+  .modal--wide{width:620px}
+  @keyframes pop{from{transform:translateY(8px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+  .modal__head{padding:18px 22px 6px;font-size:15.5px;font-weight:600}
+  .modal__body{padding:6px 22px 18px;font-size:13px;color:var(--dim);line-height:1.7}
+  .modal__body strong{color:var(--txt);font-weight:500}
+  .modal__foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 18px;background:rgba(255,255,255,.02);border-top:1px solid var(--line)}
+  .modal__foot .btn{min-width:82px;justify-content:center;height:36px}
+  .modal__x{position:absolute;top:12px;right:12px;width:28px;height:28px;display:grid;place-items:center;color:var(--dim-2);border-radius:3px}
+  .modal__x:hover{background:var(--panel-2);color:var(--txt)}
+  .modal__x svg{width:14px;height:14px}
+
+  /* 告警 */
+  #alarm .mask{background:radial-gradient(70% 70% at 50% 45%,rgba(60,8,8,.9),rgba(8,5,6,.96));backdrop-filter:blur(3px)}
+  .alarm{position:relative;margin:auto;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+  .alarm__tri{width:104px;height:104px;color:var(--alarm);filter:drop-shadow(0 0 30px rgba(255,75,69,.4));animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.62}}
+  .alarm__title{font-size:46px;font-weight:700;letter-spacing:.06em;color:#fff;margin-top:26px;text-shadow:0 0 40px rgba(255,75,69,.35)}
+  .alarm__sub{margin-top:12px;font-size:14px;color:#C9A2A2;letter-spacing:.04em}
+  .alarm__data{display:flex;gap:36px;margin-top:30px;padding:16px 30px;border:1px solid rgba(255,75,69,.24);border-radius:4px;background:rgba(255,75,69,.06)}
+  .alarm__data div{text-align:center}
+  .alarm__data label{display:block;font-size:10.5px;color:#9A7C7C;letter-spacing:.08em}
+  .alarm__data b{display:block;font-family:var(--mono);font-size:26px;color:#FF7A74;margin-top:2px}
+  .alarm__btn{margin-top:34px;height:54px;padding:0 44px;border:1px solid rgba(255,75,69,.5);border-radius:4px;background:rgba(255,75,69,.1);
+    color:#FF8A85;font-size:15px;letter-spacing:.08em}
+  .alarm__btn:hover{background:rgba(255,75,69,.18);border-color:rgba(255,75,69,.75);color:#FFA09B}
+  .alarm__note{margin-top:14px;font-size:11px;color:#7C6464;letter-spacing:.04em}
+
+  /* 抽屉式面板 */
+  .sheet{position:relative;margin:auto;width:560px;background:#131A20;border:1px solid #2A343C;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .16s ease-out}
+  .sheet__head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .sheet__head h3{font-size:15px;font-weight:600}
+  .sheet__body{padding:18px 20px;max-height:520px;overflow:auto}
+  .sheet__foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.02)}
+
+  .ctx-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .ctx{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:3px;padding:8px 11px}
+  .ctx label{display:block;font-size:10px;color:var(--dim-2);letter-spacing:.08em}
+  .ctx b{display:block;font-size:12.5px;font-weight:500;color:var(--txt);margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{height:38px;padding:0 16px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;color:var(--dim);background:var(--panel)}
+  .chip:hover{border-color:var(--line-2);color:var(--txt)}
+  .chip.is-on{border-color:var(--amber);background:var(--amber-soft);color:var(--amber)}
+  .ta{width:100%;min-height:76px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;font-size:12.5px;resize:vertical;line-height:1.6}
+  .ta:focus{border-color:rgba(240,166,60,.5)}
+  .sel{width:100%;height:40px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;font-size:13px;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,#6B7783 50%),linear-gradient(135deg,#6B7783 50%,transparent 50%);
+    background-position:calc(100% - 16px) 17px,calc(100% - 11px) 17px;background-size:5px 5px;background-repeat:no-repeat}
+  .sel:focus{border-color:rgba(240,166,60,.5)}
+
+  /* 呼叫记录 */
+  .call{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:3px;margin-bottom:8px;background:var(--panel)}
+  .call__type{font-size:11px;letter-spacing:.06em;padding:3px 0;text-align:center;border-radius:2px;border:1px solid}
+  .call__type--lack{color:var(--amber);border-color:rgba(240,166,60,.32);background:var(--amber-soft)}
+  .call__type--err{color:var(--alarm);border-color:rgba(255,75,69,.3);background:var(--alarm-soft)}
+  .call__type--alarm{color:#FF8A85;border-color:rgba(255,75,69,.3);background:var(--alarm-soft)}
+  .call__main b{font-size:12.5px;font-weight:500}
+  .call__main span{display:block;font-size:11px;color:var(--dim-2);margin-top:2px}
+  .call__st{font-size:11px;font-family:var(--mono);letter-spacing:.03em}
+  .call__st--wait{color:var(--amber)}
+  .call__st--done{color:var(--ok)}
+
+  /* SOP 播放 */
+  .player{position:relative;margin:auto;width:760px;background:#0C1014;border:1px solid #2A343C;border-radius:6px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .player__stage{height:396px;position:relative;display:grid;place-items:center;background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 28px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 1px,transparent 1px 28px),#0A0D11}
+  .player__stage svg{width:46%;height:82%}
+  .stage-split{display:flex;align-items:center;gap:38px;width:84%;height:100%;justify-content:center}
+  .steps{list-style:none;display:flex;flex-direction:column;gap:16px;max-width:250px}
+  .steps li{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#9AA6B2;line-height:1.6}
+  .steps b{font-family:var(--mono);font-size:10px;color:var(--amber);border:1px solid rgba(240,166,60,.32);border-radius:2px;
+    width:22px;height:22px;display:grid;place-items:center;flex:0 0 auto;margin-top:1px;background:rgba(240,166,60,.06)}
+  .player__badge{position:absolute;top:14px;left:16px;font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em;border:1px solid var(--line-2);padding:3px 8px;border-radius:2px}
+  .player__bar{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line);background:#101519}
+  .player__name{font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .player__prog{height:3px;background:#242D35;border-radius:2px;flex:1;max-width:260px;overflow:hidden}
+  .player__prog i{display:block;height:100%;background:var(--amber);width:32%}
+  .pley{width:34px;height:34px;border:1px solid var(--line-2);border-radius:50%;display:grid;place-items:center}
+  .pley svg{width:14px;height:14px}
+  .loop-chip{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+  .loop-chip.is-on{color:var(--ok)}
+
+  /* 演示条 */
+  .demo-bar{position:absolute;left:50%;transform:translateX(-50%) translateY(14px);bottom:88px;z-index:100;
+    display:none;align-items:center;gap:12px;height:46px;padding:0 8px 0 16px;border-radius:23px;
+    background:rgba(19,26,32,.96);border:1px solid rgba(240,166,60,.34);box-shadow:0 16px 40px rgba(0,0,0,.6)}
+  .demo-bar.is-on{display:flex;animation:pop .2s}
+  .demo-bar__idx{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.06em}
+  .demo-bar__txt{font-size:12.5px;color:var(--txt)}
+  .demo-bar__x{height:30px;padding:0 12px;border-radius:15px;font-size:11.5px;color:var(--dim);border:1px solid var(--line-2)}
+  .demo-bar__x:hover{color:var(--txt)}
+
+  .toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-8px);z-index:120;opacity:0;pointer-events:none;
+    display:flex;align-items:center;gap:9px;height:42px;padding:0 16px;border-radius:4px;
+    background:#1B242B;border:1px solid #33404A;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:12.5px;transition:.22s}
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+  .toast svg{width:15px;height:15px;color:var(--ok)}
+  .toast.is-warn svg{color:var(--amber)}
+
+  /* 重启终端 */
+  .reboot{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:#05080B;animation:pop .2s ease-out}
+  .reboot__box{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--dim)}
+  .reboot__box b{font-size:15px;color:var(--txt);letter-spacing:.06em}
+  .reboot__box span{font-size:11.5px;color:var(--dim-2);letter-spacing:.04em}
+  .reboot__spin{width:36px;height:36px;border-radius:50%;border:2px solid #1E272E;border-top-color:var(--amber);animation:spin 900ms linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ================= PC 端（后台管理） ================= */
+  .pc{position:fixed;inset:0;z-index:88;display:none}
+  .pc.is-on{display:block}
+  .pc__scrim{position:absolute;inset:0;background:rgba(4,6,9,.82);backdrop-filter:blur(4px)}
+  .pc__win{position:relative;margin:18px auto;width:min(1440px,calc(100vw - 36px));height:calc(100vh - 36px);
+    display:flex;flex-direction:column;background:#0E1317;border:1px solid #263038;border-radius:8px;overflow:hidden;
+    box-shadow:0 40px 110px rgba(0,0,0,.8);animation:pop .18s ease-out}
+  .pc__bar{flex:0 0 42px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#151C22;border-bottom:1px solid var(--line)}
+  .pc__dots{display:flex;gap:5px}
+  .pc__dots i{width:9px;height:9px;border-radius:50%;background:#2C363F}
+  .pc__dots i:first-child{background:#3B2A28}
+  .pc__title{font-size:12px;color:var(--dim);letter-spacing:.02em}
+  .pc__url{font-family:var(--mono);font-size:10.5px;color:var(--dim-2);padding:3px 10px;border:1px solid var(--line);border-radius:3px;background:rgba(255,255,255,.02)}
+  .pc__sp{flex:1}
+  .pc__user{font-size:11.5px;color:var(--dim-2)}
+  .pc__back{height:26px;padding:0 12px;border:1px solid rgba(240,166,60,.34);border-radius:13px;font-size:11.5px;color:#D6AE74}
+  .pc__back:hover{border-color:rgba(240,166,60,.6);color:var(--amber)}
+  .pc__body{flex:1;display:flex;min-height:0}
+  .pc__nav{flex:0 0 186px;display:flex;flex-direction:column;gap:2px;padding:14px 10px;background:#11171B;border-right:1px solid var(--line)}
+  .pc__nav button{display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border-radius:4px;font-size:12.5px;color:var(--dim);text-align:left}
+  .pc__nav button:hover{background:rgba(255,255,255,.035);color:var(--txt)}
+  .pc__nav button.is-on{background:var(--amber-soft);color:var(--amber)}
+  .pc__nav button svg{width:15px;height:15px;flex:0 0 auto}
+  .pc__navfoot{margin-top:auto;padding:10px 12px 0;font-size:10.5px;color:var(--dim-2);line-height:1.75;border-top:1px solid var(--line)}
+  .pc__main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .pc__head{flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line)}
+  .pc__head h2{font-size:15px;font-weight:600;letter-spacing:.02em;display:inline-block}
+  .pc__head div>span{font-size:11.5px;color:var(--dim-2);margin-left:10px}
+  .pc__hint{font-size:11px;color:var(--dim-2)}
+  .pc__hint b{color:var(--ok);font-weight:500}
+  .pc__content{flex:1;overflow:auto;padding:20px 22px 26px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .kpi{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:14px 16px}
+  .kpi label{display:block;font-size:10.5px;letter-spacing:.1em;color:var(--dim-2)}
+  .kpi b{display:block;font-family:var(--mono);font-size:26px;margin-top:6px;color:var(--txt)}
+  .kpi b small{font-size:11px;color:var(--dim-2);margin-left:4px;font-family:var(--font)}
+  .body-pc-open .entry-group{display:none}
+  /* PC 打开时弹层与提示临时挂在 #pc 里，需在 pc__win 之上 */
+  .pc .toast{top:58px;z-index:130}
+  .pc .overlay{z-index:96}
+  .doc__body td .tagx{white-space:nowrap}
+
+  .hl{animation:hl 1.4s ease-out 2}
+  @keyframes hl{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 1px rgba(240,166,60,.5),0 0 24px rgba(240,166,60,.14)}}
+
+  /* ---------- 说明文档 ---------- */
+  .entry-group{position:fixed;right:26px;bottom:22px;z-index:150;display:flex;gap:8px}
+  .doc-entry{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;
+    border:1px solid #2C363F;border-radius:20px;background:rgba(20,27,33,.92);color:#9AA6B2;font-size:12.5px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+  .doc-entry--pc{border-color:rgba(240,166,60,.34);color:#D6AE74}
+  .doc-entry--pc:hover{border-color:rgba(240,166,60,.6);color:var(--amber)}
+  .doc-entry:hover{color:#E7ECF0;border-color:#3E4A54}
+  .doc-entry svg{width:15px;height:15px}
+  .doc{position:fixed;inset:0;z-index:200;display:none}
+  .doc.is-on{display:block}
+  .doc__scrim{position:absolute;inset:0;background:rgba(4,6,9,.78);backdrop-filter:blur(4px)}
+  .doc__sheet{position:relative;margin:26px auto;width:min(1000px,calc(100vw - 60px));height:calc(100vh - 52px);
+    display:grid;grid-template-columns:206px minmax(0,1fr);background:#FBFAF7;color:#1C2126;border-radius:6px;
+    box-shadow:0 40px 110px rgba(0,0,0,.75);overflow:hidden;animation:pop .18s ease-out}
+  .doc__toc{background:#F3F1EB;border-right:1px solid #E2DED4;padding:22px 12px;overflow:auto}
+  .doc__toc h4{font-size:10.5px;letter-spacing:.18em;color:#8A8578;font-weight:600;margin:0 0 12px 8px}
+  .doc__toc a{display:block;padding:7px 8px;border-radius:3px;font-size:12.5px;color:#4A5058;text-decoration:none;line-height:1.5}
+  .doc__toc a:hover{background:#E8E5DC;color:#1C2126}
+  .doc__toc a span{font-family:var(--mono);font-size:10.5px;color:#A9A395;margin-right:6px}
+  .doc__toc .toc-foot{margin-top:16px;padding:10px 8px 0;border-top:1px solid #E2DED4;font-size:10.5px;color:#9C968A;line-height:1.7}
+  .doc__main{display:flex;flex-direction:column;min-height:0}
+  .doc__bar{display:flex;align-items:center;gap:10px;padding:12px 26px;border-bottom:1px solid #E7E3DA;background:#FBFAF7}
+  .doc__bar h3{font-size:13px;font-weight:600;letter-spacing:.02em}
+  .doc__bar .sp{flex:1}
+  .doc__bar button{height:30px;padding:0 12px;border:1px solid #D9D4C8;border-radius:3px;font-size:11.5px;color:#4A5058;background:#fff}
+  .doc__bar button:hover{border-color:#B9B3A4;color:#1C2126}
+  .doc__body{flex:1;overflow:auto;padding:34px 46px 70px;scroll-behavior:smooth;
+    font-family:"Songti SC","Source Han Serif SC","Noto Serif CJK SC",Georgia,serif;font-size:13.5px;line-height:1.95;color:#2A2F35}
+  .doc__body h1{font-family:var(--font);font-size:25px;font-weight:600;letter-spacing:.01em;line-height:1.4;margin:0 0 6px}
+  .doc__body .sub{font-family:var(--font);font-size:12px;color:#7B8189;letter-spacing:.04em;margin-bottom:24px}
+  .doc__body h2{font-family:var(--font);font-size:16px;font-weight:600;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid #E4E0D6;
+    display:flex;align-items:baseline;gap:9px;scroll-margin-top:20px}
+  .doc__body h2 i{font-style:normal;font-family:var(--mono);font-size:11px;color:#B08A4A;letter-spacing:.06em}
+  .doc__body h3{font-family:var(--font);font-size:13.5px;font-weight:600;margin:20px 0 8px;color:#1C2126}
+  .doc__body p{margin:0 0 10px;text-align:justify;text-wrap:pretty}
+  .doc__body ul,.doc__body ol{margin:0 0 12px;padding-left:20px}
+  .doc__body li{margin-bottom:5px}
+  .doc__body strong{font-weight:600;color:#1C2126}
+  .doc__body code{font-family:var(--mono);font-size:11.5px;background:#EFEDE6;padding:1px 5px;border-radius:2px;color:#6B5326}
+  .doc__body table{width:100%;border-collapse:collapse;margin:10px 0 16px;font-family:var(--font);font-size:11.5px;line-height:1.7}
+  .doc__body th{background:#F1EEE6;border:1px solid #E0DCD2;padding:7px 9px;text-align:left;font-weight:600;color:#3A4046;white-space:nowrap}
+  .doc__body td{border:1px solid #E6E2D8;padding:7px 9px;vertical-align:top;color:#3E444A}
+  /* 全局 tbody td 带 nowrap（给设备内表格用），文档表格需覆盖回自动换行，否则长说明会撑破版面 */
+  .doc__body table td{white-space:normal;word-break:break-word}
+  .doc__body table td:first-child{white-space:nowrap}
+  .doc__body table td.m{white-space:nowrap}
+  .doc__body td.m{font-family:var(--mono);font-size:11px;color:#6B7178;white-space:nowrap}
+  .doc__body .note{border-left:2px solid #C9A96A;background:#F6F3EA;padding:10px 14px;margin:12px 0 16px;font-size:12.5px;color:#5C5346}
+  .doc__body .tagx{display:inline-block;white-space:nowrap;font-family:var(--font);font-size:10px;padding:1px 6px;border-radius:2px;border:1px solid #D3CEC2;color:#7B7466;vertical-align:1px}
+  .doc__body .tagx.ok{border-color:#9FBFA8;color:#3F6B4E;background:#EDF4EE}
+  .doc__body .tagx.no{border-color:#DCC0BA;color:#8A4A40;background:#F8EEEC}
+
+  /* ---------- 文档插图 ---------- */
+  .doc__body figure{margin:16px 0 20px}
+  .doc__body figure svg{display:block;width:100%;height:auto}
+  .doc__body figcaption{font-size:11px;color:#8A8578;line-height:1.8;margin-top:9px;padding-top:8px;
+    border-top:1px dashed #E4E0D6;text-align:left}
+  .doc__body figcaption b{font-weight:600;color:#5C5346}
+  .fig text{font-family:var(--font);font-size:11.5px;fill:#2A2F35}
+  .fig .t-s{font-size:10px;fill:#8A8578}
+  .fig .t-lab{font-size:10.5px;fill:#8A6631}
+  .fig .box{fill:#fff;stroke:#C9C3B4;stroke-width:1}
+  .fig .box-a{fill:#F6F3EA;stroke:#C9A96A;stroke-width:1}
+  .fig .box-r{fill:#F8EEEC;stroke:#C0857A;stroke-width:1}
+  .fig .dia{fill:#FFFDF7;stroke:#B08A4A;stroke-width:1.1}
+  .fig .ln{stroke:#A9A395;stroke-width:1;fill:none}
+  .fig .ln-a{stroke:#B08A4A;stroke-width:1;fill:none}
+  .fig .ln-d{stroke:#B08A4A;stroke-width:1;stroke-dasharray:4 3;fill:none}
+  .doc__foot{margin-top:34px;padding-top:14px;border-top:1px solid #E4E0D6;font-family:var(--font);font-size:11px;color:#95907F;display:flex;justify-content:space-between}
+
+  /* ---------- 设计标注 ---------- */
+  body.anno-on .stage{padding-right:332px}
+  body.anno-on .pc__win{margin:18px 0 18px 18px;width:calc(100vw - 360px)}
+  body.anno-on .entry-group{right:344px}
+  body.anno-on.body-pc-open .pc__win{height:calc(100vh - 96px)}
+  .anno-toggle{position:fixed;left:22px;bottom:22px;z-index:191;display:flex;align-items:center;gap:8px;
+    height:40px;padding:0 15px;border:1px solid #2C363F;border-radius:20px;background:rgba(20,27,33,.92);
+    color:#9AA6B2;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+  .anno-toggle:hover{color:#E7ECF0;border-color:#3E4A54}
+  .anno-toggle svg{width:15px;height:15px}
+  .anno-toggle b{font-family:var(--mono);font-size:10.5px;font-weight:500;color:#7C8894;
+    background:rgba(255,255,255,.07);border-radius:9px;padding:1px 6px}
+  .anno-toggle.is-on{border-color:rgba(59,130,246,.6);color:#A9CDFF;background:rgba(19,32,48,.95)}
+  .anno-toggle.is-on b{color:#A9CDFF;background:rgba(59,130,246,.2)}
+  .anno-toggle b:empty{display:none}
+
+  .anno-layer{position:fixed;inset:0;z-index:188;pointer-events:none;display:none}
+  .anno-on .anno-layer{display:block}
+  .anno-badge{position:absolute;width:21px;height:21px;border-radius:50%;background:#1B74E8;color:#fff;
+    font-family:var(--mono);font-size:11px;font-weight:600;line-height:1;display:grid;place-items:center;
+    border:2px solid #E8F0FA;box-shadow:0 3px 10px rgba(0,0,0,.5);transform:translate(-50%,-50%);
+    pointer-events:auto;cursor:pointer;transition:background .12s}
+  .anno-badge:hover{background:#2E86F5}
+  .anno-badge.is-focus{background:#E9A23B;border-color:#FFF4E2}
+  .anno-ring{position:absolute;border:1.5px solid rgba(59,130,246,.8);border-radius:5px;pointer-events:none;
+    box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+  .anno-ring.is-focus{border-color:rgba(233,162,59,.92);box-shadow:0 0 0 3px rgba(233,162,59,.16)}
+
+  .anno-rail{position:fixed;top:16px;right:16px;bottom:16px;width:304px;z-index:190;display:none;
+    flex-direction:column;background:rgba(15,21,27,.965);border:1px solid #29333C;border-radius:8px;
+    box-shadow:0 18px 50px rgba(0,0,0,.62);backdrop-filter:blur(8px)}
+  .anno-on .anno-rail{display:flex}
+  .anno-rail__head{flex:0 0 auto;padding:13px 14px 11px;border-bottom:1px solid #232C34}
+  .anno-rail__head h4{font-size:12.5px;color:#E7ECF0;font-weight:600;display:flex;align-items:center;gap:8px}
+  .anno-rail__head h4 em{font-style:normal;font-family:var(--mono);font-size:10.5px;font-weight:400;color:#6E7B87}
+  .anno-rail__head p{margin-top:6px;font-size:10.5px;line-height:1.65;color:#6E7B87}
+  .anno-rail__body{flex:1;overflow:auto;padding:9px 10px 16px}
+  .anno-item{border:1px solid transparent;border-radius:5px;padding:8px 9px 9px;cursor:pointer}
+  .anno-item+.anno-item{margin-top:3px}
+  .anno-item:hover{background:rgba(255,255,255,.035)}
+  .anno-item.is-focus{background:rgba(233,162,59,.08);border-color:rgba(233,162,59,.3)}
+  .anno-item__t{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#DCE4EB;line-height:1.5}
+  .anno-item__t i{flex:0 0 auto;width:17px;height:17px;border-radius:50%;background:#1B74E8;color:#fff;
+    font-style:normal;font-family:var(--mono);font-size:10px;display:grid;place-items:center;margin-top:1px}
+  .anno-item.is-focus .anno-item__t i{background:#E9A23B}
+  .anno-item__k{margin:6px 0 0 25px;font-size:11px;line-height:1.72;color:#94A2AF}
+  .anno-item__k div+div{margin-top:3px}
+  .anno-item__k span{display:inline-block;min-width:26px;margin-right:5px;color:#C6A274}
+  .anno-item__k div.o span{color:#7FA8CE}
+  .anno-print{display:none}
+
+  @media print{
+    html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+    .stage,.entry-group,.doc-entry,.doc__scrim,.doc__bar,.doc__toc{display:none!important}
+    .doc{position:static!important;inset:auto!important;z-index:auto!important;display:block!important}
+    .doc__sheet{display:block!important;margin:0;width:auto;height:auto;box-shadow:none;border-radius:0;background:#fff;
+      animation:none!important;opacity:1!important;transform:none!important}
+    .doc__main{display:block!important;height:auto!important}
+    .doc__body{padding:0;overflow:visible;font-size:10.5pt;height:auto!important;max-height:none!important}
+    .doc__body h2{page-break-after:avoid}
+    .doc__body table{page-break-inside:avoid}
+    .doc__body figure{page-break-inside:avoid}
+    .doc__body figcaption{page-break-before:avoid}
+    /* 标注模式下打印＝输出编号对照表，不出界面 */
+    body.anno-on .stage,body.anno-on .pc,body.anno-on .anno-rail,body.anno-on .anno-layer,
+    body.anno-on .anno-toggle,body.anno-on .entry-group,body.anno-on .doc{display:none!important}
+    body.anno-on .anno-print{display:block!important;color:#111}
+    /* 标注默认开启：打开说明文档时仍按文档打印，不出标注表 */
+    body.anno-on.doc-open .doc{display:block!important}
+    body.anno-on.doc-open .anno-print{display:none!important}
+    body.anno-on.doc-open .anno-toggle,body.anno-on.doc-open .anno-rail{display:none!important}
+    .anno-print h1{font-size:15pt;margin:0 0 3pt}
+    .anno-print .ap-sub{font-size:9pt;color:#555;margin:0 0 12pt;padding-bottom:7pt;border-bottom:1px solid #ccc}
+    .anno-print .ap-i{margin-bottom:9pt;page-break-inside:avoid}
+    .anno-print .ap-t{font-size:10.5pt;font-weight:600}
+    .anno-print .ap-t b{display:inline-block;width:14pt;height:14pt;border-radius:50%;background:#1B74E8;color:#fff;
+      font-size:8pt;line-height:14pt;text-align:center;margin-right:5pt}
+    .anno-print .ap-k{font-size:9.5pt;line-height:1.62;color:#333;margin:3pt 0 0 19pt}
+    .anno-print .ap-k i{font-style:normal;color:#8a6b32}
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="device" id="device">
+    <div class="screen" id="screen">
+
+      <!-- ================= 登录 ================= -->
+      <section class="view is-on" id="view-login">
+        <div class="login">
+          <div class="login__brand">
+            <div class="login__mark">NACHENG</div>
+            <div class="login__title">工位一体机</div>
+            <div class="login__sub">缝纫线智能制造 MES · 底线监测终端</div>
+          </div>
+          <form id="loginForm" autocomplete="off">
+            <div class="field">
+              <label>账号</label>
+              <div class="input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4S18.3 16.4 19.5 20"/></svg>
+                <input id="loginAcct" value="chenzq" placeholder="PC 端下发的账号" />
+              </div>
+            </div>
+            <div class="field">
+              <label>密码</label>
+              <div class="input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
+                <input id="loginPwd" type="password" value="123456" placeholder="登录密码" />
+              </div>
+            </div>
+            <div class="login__row">
+              <label class="check"><input type="checkbox" id="remember" checked /><span>记住密码</span></label>
+              <span style="color:#4E5A66">忘记密码请联系班组长</span>
+            </div>
+            <button class="login__btn" type="submit">登 录</button>
+            <div class="login__err" id="loginErr"></div>
+          </form>
+        </div>
+        <div class="login__foot">工位机 WS-A03-0117 · 固件 V2.4.1 · 已连接 MES 10.20.0.31</div>
+      </section>
+
+      <!-- ================= 首页 ================= -->
+      <section class="view" id="view-home">
+        <header class="topbar">
+          <div class="tb-left">
+            <span class="live-dot"></span>
+            <span class="st-loc">缝纫一车间 · A 线 · 03 工位</span>
+            <span class="vsep"></span>
+            <span class="st-code">WS-A03-0117</span>
+          </div>
+          <div class="tb-right">
+            <span class="clock" id="clock">--:--:--</span>
+            <button class="boost-chip" id="boostChip" data-action="boost-pop" title="计数加速中">×<span id="boostVal">10</span></button>
+            <button class="demo-btn" id="demoBtn" data-action="demo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
+              <span>动线脚本</span>
+            </button>
+            <button class="icon-btn" data-action="refresh" title="刷新 MES 数据">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5V10h-5.5"/></svg>
+            </button>
+            <button class="user-btn" data-action="profile">
+              <span class="avatar" id="tbAvatar">陈</span>
+              <span class="name" id="tbName">陈志强</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10l5 5 5-5"/></svg>
+            </button>
+            <button class="icon-btn" data-action="logout" title="退出登录">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H15"/><path d="M17 8l4 4-4 4"/><path d="M21 12H10"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <main class="home">
+          <!-- 左：今日待完成 -->
+          <section class="col col-left panel" id="ordersCard">
+            <div class="ph">
+              <h3>今日待完成</h3>
+              <span class="tag tag--live">MES 实时</span>
+            </div>
+            <div class="orders" id="orders"></div>
+            <div class="ord-foot">
+              <span>今日合计</span>
+              <span><b id="ordTotal">0</b> / <span id="ordGoal">0</span> 件</span>
+            </div>
+          </section>
+
+          <!-- 中：计数 -->
+          <section class="col col-center">
+            <div class="stats">
+              <div class="stat"><label>告警值</label><b class="amber mono" id="statThreshold">9,000</b><span>针 · 当前方案</span></div>
+              <div class="stat"><label>清零次数</label><b class="mono" id="statResets">58</b><span>次 · 本班</span></div>
+              <div class="stat"><label>本班报工</label><b class="mono" id="statReports">0</b><span>件 · 已同步</span></div>
+            </div>
+
+            <div class="counter">
+              <div class="counter__head">底线计数 <span class="mono" style="color:#5A6673">/ 针</span><em>点按数字 = 报工一件</em></div>
+              <div class="counter__value mono" id="counterValue" data-action="report">0</div>
+              <div class="counter__foot">
+                <div class="counter__track"><div class="counter__fill" id="counterFill"></div></div>
+                <div class="counter__meta"><span id="counterMin">阈值 9,000</span><span id="counterPct">0%</span></div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="big-btn" data-action="report">
+                <strong>报工</strong>
+                <span>一件完成 · 针动作已检测</span>
+              </button>
+              <button class="reset-btn" data-action="ask-reset">
+                <strong>清零</strong>
+                <em>换底线</em>
+              </button>
+            </div>
+          </section>
+
+          <!-- 右：告警方案 -->
+          <aside class="col col-right">
+            <button class="set-btn" data-action="go-settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 11a2 2 0 1 1 0 4z"/></svg>
+              设置
+            </button>
+            <div class="schemes-head">
+              <span>告警方案</span>
+              <button class="mini-btn" data-action="scheme-setting">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+                阈值设置
+              </button>
+            </div>
+            <div class="schemes" id="schemes"></div>
+          </aside>
+        </main>
+
+        <footer class="dock">
+          <button class="dock-btn dock-btn--warn" data-action="sheet-lack">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.6 21 19.4H3L12 3.6z"/><path d="M12 9.5v4.2"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/></svg>
+            缺料呼叫
+          </button>
+          <button class="dock-btn" data-action="sheet-abnormal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.6"/><path d="M12 8v4.6"/><circle cx="12" cy="15.8" r=".9" fill="currentColor" stroke="none"/></svg>
+            其它异常
+          </button>
+          <button class="dock-btn" data-action="go-sop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="5.5" width="17" height="12" rx="2"/><path d="M8 21h8"/><path d="M10.5 9.4v4.2l3.6-2.1-3.6-2.1z" fill="currentColor" stroke="none"/></svg>
+            SOP 指导
+          </button>
+          <button class="dock-btn" data-action="view-calls">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4.5 6.5h15"/><path d="M4.5 12h15"/><path d="M4.5 17.5h9"/></svg>
+            呼叫记录 <b class="badge" id="callBadge">0</b>
+          </button>
+          <div class="dock-spacer"></div>
+          <div class="dock-hint">
+            底线剩余 <b id="remain">9,000</b> 针 · 预计 <b id="eta">--</b> 后换线<br />
+            传感器 已连接 · 采样 12 Hz
+          </div>
+        </footer>
+      </section>
+
+      <!-- ================= 设置 ================= -->
+      <section class="view" id="view-settings">
+        <header class="subhead">
+          <button class="back-btn" data-action="back-home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6l-6 6 6 6"/></svg>
+            返回
+          </button>
+          <h2>设置</h2>
+          <span class="meta">WS-A03-0117 · 超级管理员</span>
+        </header>
+        <div class="settings">
+          <nav class="snav" id="snav">
+            <button data-set="staff" class="is-on">人员管理</button>
+            <button data-set="process">工序管理</button>
+            <button data-set="sop">SOP 管理</button>
+            <button data-set="about">关于本机</button>
+          </nav>
+          <div class="sbody" id="settingsBody"></div>
+        </div>
+      </section>
+
+      <!-- ================= 个人资料 ================= -->
+      <section class="view" id="view-profile">
+        <header class="subhead">
+          <button class="back-btn" data-action="back-home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6l-6 6 6 6"/></svg>
+            返回
+          </button>
+          <h2>个人资料</h2>
+          <span class="meta">账号由 PC 端人员管理下发</span>
+        </header>
+        <div style="flex:1;display:grid;place-items:center;padding:24px">
+          <div class="panel" style="width:560px;padding:26px 28px">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:22px">
+              <div class="avatar" style="width:60px;height:60px;font-size:22px" id="pfAvatar">陈</div>
+              <div>
+                <div style="font-size:17px;font-weight:600" id="pfNameTop">陈志强</div>
+                <div style="font-size:11.5px;color:var(--dim-2);letter-spacing:.06em" id="pfRoleTop">超级管理员 · 缝纫一车间</div>
+              </div>
+              <span class="tag" style="margin-left:auto">在岗</span>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>姓名</label><div class="input-wrap"><input id="pfName" /></div></div>
+              <div class="field"><label>账号</label><div class="input-wrap"><input id="pfAcct" readonly style="color:#65717D" /></div></div>
+              <div class="field"><label>手机</label><div class="input-wrap"><input id="pfPhone" /></div></div>
+              <div class="field"><label>邮箱</label><div class="input-wrap"><input id="pfEmail" /></div></div>
+              <div class="field wide"><label>上岗日期</label><div class="input-wrap"><input id="pfOnboard" readonly style="color:#65717D" /></div></div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:24px">
+              <button class="btn btn--primary" style="flex:1;justify-content:center;height:42px" data-action="save-profile">保存</button>
+              <button class="btn" style="flex:1;justify-content:center;height:42px" data-action="logout">退出登录</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SOP 列表 ================= -->
+      <section class="view" id="view-sop">
+        <header class="subhead">
+          <button class="back-btn" data-action="back-home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6l-6 6 6 6"/></svg>
+            返回
+          </button>
+          <h2>SOP 指导文件</h2>
+          <span class="meta">由 PC 端工序管理下发 · 支持离线缓存</span>
+        </header>
+        <div style="flex:1;padding:18px 24px;overflow:auto">
+          <div class="toolbar">
+            <div class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4 4"/></svg>
+              <input id="sopSearch" placeholder="按文件名称搜索" />
+            </div>
+            <span style="flex:1"></span>
+            <button class="btn" id="loopBtn" data-action="toggle-loop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 0 1 13.6-5.7"/><path d="M20 12a8 8 0 0 1-13.6 5.7"/><path d="M18 3v4h-4"/><path d="M6 21v-4h4"/></svg>
+              <span>循环播放 已开启</span>
+            </button>
+          </div>
+          <div id="sopTable"></div>
+        </div>
+      </section>
+
+      <!-- ================= 弹层 ================= -->
+      <div class="overlay" id="modalRoot"></div>
+
+      <!-- 告警 -->
+      <div class="overlay" id="alarm">
+        <div class="mask"></div>
+        <div class="alarm">
+          <svg class="alarm__tri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 2.8 22 20.8H2L12 2.8z"/><path d="M12 9v5.4"/><circle cx="12" cy="17.4" r="1" fill="currentColor" stroke="none"/></svg>
+          <div class="alarm__title">警告：底线不足！！！</div>
+          <div class="alarm__sub">请立即更换底线 · 呼叫信息已推送至车间主任（移动通知终端）</div>
+          <div class="alarm__data">
+            <div><label>当前计数</label><b id="alarmCount">0</b></div>
+            <div><label>告警阈值</label><b id="alarmThreshold">0</b></div>
+            <div><label>当前方案</label><b style="font-size:18px;padding-top:5px" id="alarmScheme">底线根数</b></div>
+          </div>
+          <button class="alarm__btn" data-action="ask-dismiss">取 消 告 警</button>
+          <div class="alarm__note">计数器未中断，仍按针动作持续累加</div>
+        </div>
+      </div>
+
+      <!-- 演示条 -->
+      <div class="demo-bar" id="demoBar">
+        <span class="demo-bar__idx" id="demoIdx">01/08</span>
+        <span class="demo-bar__txt" id="demoTxt">准备就绪</span>
+        <button class="demo-bar__x" data-action="demo-stop">结束</button>
+      </div>
+
+      <!-- 隐藏加速开关（长按设备编码唤出） -->
+      <div class="boost-pop" id="boostPop"></div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span id="toastTxt">已保存</span></div>
+
+    </div>
+    <div class="brand">NACHENG</div>
+  </div>
+</div>
+
+<!-- 说明文档入口（设备框外，不干扰工位机界面） -->
+<div class="entry-group">
+  <button class="doc-entry doc-entry--pc" data-action="open-pc">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="4" width="19" height="12.5" rx="1.6"/><path d="M9 20h6M12 16.5V20"/></svg>
+    PC 端管理
+  </button>
+  <button class="doc-entry" data-action="open-doc">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h4.5"/><path d="M9 12.5h7M9 16h5"/></svg>
+    交互说明
+  </button>
+</div>
+
+<!-- ================= 设计标注 ================= -->
+<div class="anno-layer" id="annoLayer"></div>
+<aside class="anno-rail" id="annoRail">
+  <div class="anno-rail__head">
+    <h4><span id="annoPage">设计标注</span><em id="annoCount"></em></h4>
+    <p>编号即界面上的点位。点左侧编号或此条目可定位并高亮元素；关闭后界面恢复原样。</p>
+  </div>
+  <div class="anno-rail__body" id="annoList"></div>
+</aside>
+<button class="anno-toggle" id="annoToggle" data-action="anno-toggle">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.4"/><path d="M12 8.2v.1"/><path d="M12 11.2v4.6"/></svg>
+  设计标注
+  <b id="annoNum"></b>
+</button>
+<div class="anno-print" id="annoPrint"></div>
+
+<!-- 说明文档 -->
+<div class="doc" id="doc">
+  <div class="doc__scrim" data-action="close-doc"></div>
+  <div class="doc__sheet">
+    <nav class="doc__toc">
+      <h4>目 录</h4>
+      <a href="#d1"><span>01</span>概述</a>
+      <a href="#d2"><span>02</span>业务背景与目标</a>
+      <a href="#d3"><span>03</span>功能范围</a>
+      <a href="#d4"><span>04</span>页面与交互说明</a>
+      <a href="#d5"><span>05</span>讲解与演示</a>
+      <a href="#d6"><span>06</span>设计说明</a>
+      <a href="#d7"><span>07</span>待接入清单</a>
+      <div class="toc-foot">
+        工位一体机 WS-T10<br />缝纫一车间 A 线 03 工位<br /><br />
+        打印或「存为 PDF」<br />可得到本文档
+      </div>
+    </nav>
+    <div class="doc__main">
+      <div class="doc__bar">
+        <h3>缝纫线 MES · 交互原型说明</h3>
+        <span class="sp"></span>
+        <button data-action="print-doc">打印 / 存为 PDF</button>
+        <button data-action="close-doc">关闭</button>
+      </div>
+      <div class="doc__body">
+
+        <h1>缝纫线 MES · 工位一体终端 交互原型说明</h1>
+        <div class="sub">工位一体终端（主）+ PC 端管理后台 ｜ 可交互原型与开发交付说明</div>
+
+        <table>
+          <tr><th style="width:96px">文档版本</th><td>V2.5</td><th style="width:96px">编制日期</th><td>2024-06-10</td></tr>
+          <tr><th>项目</th><td>缝纫线 MES · 工位一体化改造</td><th>交付物</th><td>交互原型（HTML）＋ 本说明</td></tr>
+          <tr><th>适用设备</th><td>工位一体机 WS-T10 · 1280×800 横屏触控</td><th>试点工位</th><td>缝纫一车间 A 线 03 工位（WS-A03-0117）</td></tr>
+        </table>
+
+        <h2 id="d1"><i>01</i>概述</h2>
+        <p><strong>范围。</strong>覆盖两端：<strong>工位一体终端</strong>（主，1280×800 触控）与<strong> PC 端管理后台</strong>（后台示意，浏览器窗口形态）。两端共用一份数据：PC 端维护人员、角色、工序、SOP 与告警阈值模板，工位机只读展示并产生现场数据。移动通知终端（车间主任回执）不在本次范围，其动作以工位机提示文案模拟（如「已推送至车间主任」）。</p>
+
+        <h2 id="d2"><i>02</i>业务背景与目标</h2>
+        <h3>2.1 现状问题</h3>
+        <ul>
+          <li><strong>底线用尽不可预知。</strong>缝纫线合股/捻线工序中，梭芯底线耗尽会造成断线、跳针与返工，操作工只能靠目视判断，换线时机全凭经验。</li>
+          <li><strong>产量靠人工记录。</strong>报工以纸质或事后补录为主，工单进度滞后，班组长无法实时掌握。</li>
+          <li><strong>缺料与异常响应慢。</strong>缺料、料错、设备故障靠口头喊人或微信群，车间主任难以及时定位到具体车间/产线/产品/工序。</li>
+        </ul>
+        <h3>2.2 设计目标</h3>
+        <ul>
+          <li><strong>可预警。</strong>以针动作计数推算底线余量，达到预设阈值自动告警，把「事后返工」变成「事前换线」。</li>
+          <li><strong>可计量。</strong>点按即报工，产量与工单进度实时回写 MES，数据归属到登录账号。</li>
+          <li><strong>可闭环。</strong>缺料与异常一键呼叫，携带五要素（车间、产线、产品、工序、缺料名称），处理完成后告警自动消除。</li>
+        </ul>
+
+        <h2 id="d3"><i>03</i>功能范围</h2>
+        <p>共 15 项，按「模块 × 端」排列。工位机承担现场执行，PC 端承担组织数据维护，两端共用同一份数据：PC 端配置的人员、角色、工序、SOP 与阈值模板实时下发，工位机产生的计数、报工与呼叫回写汇总。拆分功能之前先看一次换卷的完整链路——后面每一项功能都能在这条链上找到位置。</p>
+
+        <figure class="fig">
+          <svg viewBox="0 0 700 520" role="img" aria-label="一次换卷的主业务流程">
+            <defs>
+              <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A9A395"/></marker>
+              <marker id="ar1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B08A4A"/></marker>
+            </defs>
+            <!-- 图例 -->
+            <rect class="box-a" x="392" y="8" width="11" height="11" rx="2"/>
+            <text class="t-s" x="409" y="18">现场动作</text>
+            <rect class="box" x="470" y="8" width="11" height="11" rx="2"/>
+            <text class="t-s" x="487" y="18">系统数据</text>
+            <path class="dia" d="M566,6 L573,13.5 L566,21 L559,13.5 z"/>
+            <text class="t-s" x="579" y="18">判定</text>
+
+            <rect class="box" x="78" y="40" width="264" height="40" rx="3"/>
+            <text x="210" y="58" text-anchor="middle">PC 端维护组织数据</text>
+            <text class="t-s" x="210" y="73" text-anchor="middle">人员 · 角色 · 工序 · SOP · 阈值模板</text>
+
+            <rect class="box" x="78" y="94" width="264" height="40" rx="3"/>
+            <text x="210" y="112" text-anchor="middle">保存即下发，工位机即时生效</text>
+            <text class="t-s" x="210" y="127" text-anchor="middle">一次配置，全线复用</text>
+
+            <rect class="box-a" x="78" y="148" width="264" height="40" rx="3"/>
+            <text x="210" y="166" text-anchor="middle">操作工登录</text>
+            <text class="t-s" x="210" y="181" text-anchor="middle">账号由 PC 端下发，数据归属到人</text>
+
+            <rect class="box" x="78" y="202" width="264" height="40" rx="3"/>
+            <text x="210" y="220" text-anchor="middle">MES 下发今日工单，计数引擎启动</text>
+            <text class="t-s" x="210" y="235" text-anchor="middle">四张待完成工单，各自带进度</text>
+
+            <rect class="box-a" x="78" y="256" width="264" height="40" rx="3"/>
+            <text x="210" y="274" text-anchor="middle">针动作累加计数</text>
+            <text class="t-s" x="210" y="289" text-anchor="middle">≈ 67 针/分，同时推算剩余针数</text>
+
+            <path class="dia" d="M210,310 L272,350 L210,390 L148,350 z"/>
+            <text x="210" y="354" text-anchor="middle">计数 ≥ 阈值？</text>
+
+            <rect class="box-a" x="78" y="404" width="264" height="40" rx="3"/>
+            <text x="210" y="422" text-anchor="middle">报工：点按计数即记一件</text>
+            <text class="t-s" x="210" y="437" text-anchor="middle">工单完成数与本班报工实时 +1</text>
+
+            <rect class="box-a" x="78" y="458" width="264" height="40" rx="3"/>
+            <text x="210" y="476" text-anchor="middle">清零 / 换卷（二次确认）</text>
+            <text class="t-s" x="210" y="491" text-anchor="middle">清零次数 +1，本卷重置</text>
+
+            <rect class="box-r" x="392" y="330" width="262" height="40" rx="3"/>
+            <text x="523" y="348" text-anchor="middle">全屏告警蒙板</text>
+            <text class="t-s" x="523" y="363" text-anchor="middle">推送车间主任，计数不中断</text>
+
+            <rect class="box-a" x="392" y="394" width="262" height="40" rx="3"/>
+            <text x="523" y="419" text-anchor="middle">取消告警（二次确认）</text>
+
+            <rect class="box" x="392" y="458" width="262" height="40" rx="3"/>
+            <text x="523" y="476" text-anchor="middle">本卷静默</text>
+            <text class="t-s" x="523" y="491" text-anchor="middle">本次换卷内不再重复提醒</text>
+
+            <!-- 连线 -->
+            <path class="ln" d="M210,80 L210,94" marker-end="url(#ar1)"/>
+            <path class="ln" d="M210,134 L210,148" marker-end="url(#ar1)"/>
+            <path class="ln" d="M210,188 L210,202" marker-end="url(#ar1)"/>
+            <path class="ln" d="M210,242 L210,256" marker-end="url(#ar1)"/>
+            <path class="ln" d="M210,296 L210,310" marker-end="url(#ar1)"/>
+            <path class="ln" d="M210,390 L210,404" marker-end="url(#ar1)"/>
+            <text class="t-lab" x="222" y="400">否</text>
+            <path class="ln" d="M210,444 L210,458" marker-end="url(#ar1)"/>
+
+            <path class="ln" d="M272,350 L392,350" marker-end="url(#ar1)"/>
+            <text class="t-lab" x="284" y="344">是</text>
+            <path class="ln" d="M523,370 L523,394" marker-end="url(#ar1)"/>
+            <path class="ln" d="M523,434 L523,458" marker-end="url(#ar1)"/>
+            <path class="ln" d="M392,478 L342,478" marker-end="url(#ar1)"/>
+
+            <path class="ln-d" d="M78,478 L44,478 L44,276 L78,276" marker-end="url(#ar1a)"/>
+            <text class="t-lab" x="32" y="400" text-anchor="middle" transform="rotate(-90 32 400)">换新梭芯 · 重新武装</text>
+          </svg>
+          <figcaption><b>图 1　一次换卷的完整链路。</b>上半段是配置与启动，中段是计数与阈值判定，两条分支最终都收在「清零 / 换卷」——换新梭芯后回到计数，形成闭环。虚线是本卷结束后的回环，不是异常路径。</figcaption>
+        </figure>
+
+        <h3>3.1 功能矩阵</h3>
+        <table>
+          <tr><th style="width:84px">模块</th><th style="width:104px">功能</th><th style="width:62px">端</th><th style="width:44px">优先级</th><th>设计要点</th><th style="width:104px">界面位置</th></tr>
+          <tr><td rowspan="3">计数与报工</td><td>底线监测</td><td><span class="tagx">工位机</span></td><td>P0</td>
+            <td>按针动作累加，主数值占屏幅最大；同时给出本卷已用比例、剩余针数与预计换线时间，把「还剩多少」前置到换线之前</td><td>工作台 · 中部</td></tr>
+          <tr><td>报工</td><td><span class="tagx">工位机</span></td><td>P0</td>
+            <td>计数大于零时读数可点，点按即记一件完成；不点按不影响计数继续，避免操作工被动作打断</td><td>工作台 · 计数区</td></tr>
+          <tr><td>工作完成情况</td><td><span class="tagx">工位机</span></td><td>P1</td>
+            <td>左栏列出今日待完成工单与进度条，进度随报工实时回写，班组长不走动即可掌握节奏</td><td>工作台 · 左栏</td></tr>
+
+          <tr><td rowspan="3">告警</td><td>底线告警与取消</td><td><span class="tagx">工位机</span></td><td>P0</td>
+            <td>全屏红色蒙板＋警示三角，视线在针板上也能被截住；取消需二次确认，取消后计数不中断、本卷不再重复提醒，清零或切换方案后重新武装</td><td>工作台 · 蒙板</td></tr>
+          <tr><td>告警方案切换</td><td><span class="tagx">工位机</span></td><td>P0</td>
+            <td>右栏多组预设滚动切换，按钮上「数字＝阈值、中文＝方案名」；切换需二次确认并即时重判当前计数。现场<strong>只能切换、不能改数</strong></td><td>工作台 · 右栏</td></tr>
+          <tr><td>告警方案模板</td><td><span class="tagx">PC 端</span></td><td>P0</td>
+            <td>名称、适用规格与阈值可编辑（200–60,000 针整数校验），支持新增（≤12 组）与删除；<strong>方案被在线终端占用时禁止删除</strong>，须先让终端切换，离线终端不阻塞；保存后即时下发</td><td>告警方案模板</td></tr>
+
+          <tr><td rowspan="3">呼叫</td><td>缺料呼叫</td><td><span class="tagx">工位机</span></td><td>P0</td>
+            <td>预置缺料名称点选，携带车间、产线、产品、工序、缺料名称五要素推送车间主任，免去现场描述成本</td><td>底栏 · 缺料</td></tr>
+          <tr><td>其它异常</td><td><span class="tagx">工位机</span></td><td>P1</td>
+            <td>设备故障、断针、断线、张力异常等分类上报，与缺料共用同一套五要素</td><td>底栏 · 异常</td></tr>
+          <tr><td>呼叫记录</td><td><span class="tagx">工位机</span></td><td>P1</td>
+            <td>三类事件汇总为一张列表，未处理条数以角标挂在底栏入口；处理完成状态自动流转、告警同步消除，形成「发起—响应—闭环」</td><td>底栏 · 呼叫记录</td></tr>
+
+          <tr><td rowspan="2">工艺资料</td><td>SOP 查看</td><td><span class="tagx">工位机</span></td><td>P1</td>
+            <td>按工序检索作业指导文件，支持循环播放，避免工人翻纸质工艺卡</td><td>SOP 列表 / 播放</td></tr>
+          <tr><td>工序与 SOP 绑定</td><td><span class="tagx">PC 端</span></td><td>P1</td>
+            <td>工序维护编码、名称与标准工时，可从 SOP 库绑定或解绑；被工序引用的文件禁止删除，当前工位绑定的工序受保护</td><td>工序与 SOP</td></tr>
+
+          <tr><td rowspan="2">账号</td><td>登录 / 登出</td><td><span class="tagx">工位机</span></td><td>P0</td>
+            <td>账号由 PC 端下发，数据归属到人；退出需二次确认，避免交接班误退</td><td>登录页</td></tr>
+          <tr><td>人员与角色</td><td><span class="tagx">PC 端</span></td><td>P0</td>
+            <td>员工增删改、搜索与分页；角色维护 8 项权限，被员工占用的角色禁止删除，改名后员工自动同步</td><td>人员与角色</td></tr>
+
+          <tr><td rowspan="2">设备与系统</td><td>设备与工位</td><td><span class="tagx">PC 端</span></td><td>P2</td>
+            <td>终端台账（含每台终端当前使用的方案）、对在线终端远程下发方案、工位上下文与 MES 地址；工位机顶栏显示的就是这里下发的值</td><td>设备与工位</td></tr>
+          <tr><td>数据重置</td><td><span class="tagx">工位机</span></td><td>P2</td>
+            <td>一键恢复初始工单、人员、工序与计数，用于交接或重复讲解，避免上一轮残留数据干扰判断</td><td>设置 · 关于本机</td></tr>
+        </table>
+        <div class="note"><strong>优先级口径。</strong>P0 为班次内必须闭环的主流程；P1 为提升效率但与主流程不耦合；P2 为运维与交接便利，可在二期随设备台账一并建设。</div>
+
+        <h3>3.2 原型内辅助能力（不进入开发范围）</h3>
+        <p>下列五项只服务于讲解与复演，随原型文件存在，不进开发排期，交付代码时剥离。</p>
+        <table>
+          <tr><th style="width:32px">序</th><th style="width:100px">能力</th><th>说明</th><th style="width:132px">入口</th></tr>
+          <tr><td>A</td><td>动线脚本</td><td>8 步脚本自动走完登录 → 工单下发 → 计数 → 告警 → 取消 → 报工 → 缺料呼叫 → 回执，底部浮条显示当前步骤，可随时接管。</td><td>快捷键 <code>Shift + D</code></td></tr>
+          <tr><td>B</td><td>计数倍速</td><td>1× / 10× / 30× / 100× 切换。真实节奏约 67 针/分，走满 9,000 针需两小时以上，讲流程时用倍速替代等待；刷新后恢复 1×。</td><td>长按顶栏设备编码 0.8 秒</td></tr>
+          <tr><td>C</td><td>本说明文档</td><td>与原型同文件，可整份打印或另存 PDF，作为评审附件。</td><td>右下角「交互说明」</td></tr>
+          <tr><td>D</td><td>PC 端入口</td><td>设备框外一键切到后台界面，用于讲清「PC 端配置 → 工位机生效」的数据链路。实际环境中两端是独立系统，不会同屏。</td><td>右下角「PC 端管理」</td></tr>
+          <tr><td>E</td><td>设计标注</td><td>标注层：每个可操作元素浮出编号圆点，右侧同步列出本页全部点位的「设计意图 + 操作方法」，可逐屏讲解，也可打印成编号对照表。默认开启，需要干净界面时点一次即关闭。</td><td>左下角「设计标注」</td></tr>
+        </table>
+
+        <h2 id="d4"><i>04</i>页面与交互说明</h2>
+
+        <h3>4.1 登录 / 登出</h3>
+        <p><strong>界面元素：</strong>账号、密码、记住密码、登录按钮；底部显示设备编码与 MES 连接状态。</p>
+        <ul>
+          <li>账号由 PC 端人员管理下发，工位机侧不提供注册入口。</li>
+          <li>账号或密码为空时按钮下方给出错误提示；测试账号密码 <code>123456</code>。</li>
+          <li>登录成功后计数引擎启动，所有报工与告警数据归属当前账号；顶栏右侧「退出」需二次确认。</li>
+        </ul>
+
+        <h3>4.2 工作台（底线监测）</h3>
+        <p><strong>界面元素：</strong>顶栏（车间/线/工位、设备编码、时钟、刷新、账号、退出）；左栏今日待完成工单；中部告警值、清零次数、本班报工与超大计数；底部四个动作入口。右栏为告警方案列表（出厂 5 组，PC 端可新增，超出可视高度自动滚动）。</p>
+        <ul>
+          <li><strong>计数。</strong>按约 67 针/分节奏自动累加，同时以进度条呈现本卷已用比例，并给出「剩余针数 / 预计换线时间」。</li>
+          <li><strong>告警值。</strong>取当前方案的阈值；切换方案后立即按新阈值判断。</li>
+          <li><strong>清零次数。</strong>每完成一次「清零」加 1，代表本班换线次数。</li>
+          <li><strong>工单进度。</strong>报工后对应工单完成数 +1，进度条与「今日合计」同步刷新。</li>
+        </ul>
+
+        <h3>4.3 告警态（底线不足）</h3>
+        <p><strong>界面。</strong>计数达到阈值时全屏弹出红色蒙板：警告三角、<strong>「警告：底线不足！！！」</strong>、当前计数 / 阈值 / 当前方案三项数据；同时向车间主任（移动通知终端）推送，记录进入「呼叫记录」。蒙板只有「取消告警」一个出口，且须二次确认。</p>
+        <p>状态只有三个、互斥且单向：<strong>计数中 → 告警中 → 本卷静默</strong>。<strong>静默不等于关闭</strong>——计数仍在累加，只是本卷内不再弹窗；换卷清零或切换方案后重新武装，下一次越限照常弹。</p>
+
+        <figure class="fig">
+          <svg viewBox="0 0 700 280" role="img" aria-label="底线告警状态机">
+            <defs>
+              <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A9A395"/></marker>
+              <marker id="ar2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B08A4A"/></marker>
+            </defs>
+
+            <rect class="box-a" x="52" y="96" width="130" height="44" rx="4"/>
+            <text x="117" y="116" text-anchor="middle">计数中</text>
+            <text class="t-s" x="117" y="131" text-anchor="middle">正常生产</text>
+
+            <rect class="box-r" x="284" y="96" width="130" height="44" rx="4"/>
+            <text x="349" y="116" text-anchor="middle">告警中</text>
+            <text class="t-s" x="349" y="131" text-anchor="middle">全屏蒙板</text>
+
+            <rect class="box" x="516" y="96" width="130" height="44" rx="4"/>
+            <text x="581" y="121" text-anchor="middle">本卷静默</text>
+
+            <path class="ln" d="M182,118 L284,118" marker-end="url(#ar2)"/>
+            <text class="t-lab" x="233" y="108" text-anchor="middle">计数 ≥ 阈值</text>
+
+            <path class="ln" d="M414,118 L516,118" marker-end="url(#ar2)"/>
+            <text class="t-lab" x="465" y="108" text-anchor="middle">取消告警 · 二确</text>
+
+            <path class="ln" d="M581,140 L581,204 L117,204 L117,140" marker-end="url(#ar2)"/>
+            <text class="t-lab" x="349" y="196" text-anchor="middle">清零 / 换卷 → 清零次数 +1，重新武装</text>
+
+            <path class="ln-d" d="M117,96 C170,44 296,44 349,96" marker-end="url(#ar2a)"/>
+            <text class="t-lab" x="233" y="36" text-anchor="middle">切换方案 → 按新阈值重判</text>
+
+            <text class="t-s" x="117" y="164" text-anchor="middle">点按报工不改变状态</text>
+            <text class="t-s" x="349" y="164" text-anchor="middle">计数不中断，仍累加</text>
+            <text class="t-s" x="581" y="164" text-anchor="middle">换卷 / 换方案才解除</text>
+
+            <text class="t-s" x="52" y="248">※ 静默解除后若新阈值仍低于当前计数，下一次计数心跳即重新越限；清零点按「本班换线次数」计。</text>
+          </svg>
+          <figcaption><b>图 2　底线告警状态机。</b>三个状态互斥，只有「取消告警」「清零 / 换卷」「切换方案」三个动作能推动迁移。把这段画成状态机，是为了让开发不必在计数逻辑里散落「是否已提醒」的布尔量——它只是一个状态位。</figcaption>
+        </figure>
+
+        <h3>4.4 清零 / 切换方案确认</h3>
+        <p>两个操作均需二次确认，弹窗内明确写出操作后果（如「清零次数 +1」「阈值由 9,000 变为 6,000」）。确认后即时刷新计数、方案高亮与底部预计换线时间。</p>
+
+        <h3>4.5 报工</h3>
+        <p>点击大号计数或「报工」按钮即记一件完成：本班报工 +1、当前工单完成数 +1、卡片短暂高亮并伴随提示音。未点击时生产动作照常继续——点按只表示「这一件完成」，不是启停开关。</p>
+
+        <h3>4.6 缺料呼叫</h3>
+        <p><strong>界面元素：</strong>车间 / 产线 / 产品 / 工序四宫格（自动带入，不允许手改）、缺料名称（底线、面线、梭芯、纸管、标签）、补充说明。</p>
+
+        <figure class="fig">
+          <svg viewBox="0 0 700 360" role="img" aria-label="缺料呼叫的闭环时序">
+            <defs>
+              <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A9A395"/></marker>
+              <marker id="ar3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B08A4A"/></marker>
+            </defs>
+
+            <rect class="box-a" x="22" y="18" width="124" height="36" rx="3"/>
+            <text x="84" y="41" text-anchor="middle">操作工</text>
+            <rect class="box-a" x="200" y="18" width="124" height="36" rx="3"/>
+            <text x="262" y="41" text-anchor="middle">工位机</text>
+            <rect class="box" x="386" y="18" width="132" height="36" rx="3"/>
+            <text x="452" y="41" text-anchor="middle">车间主任</text>
+            <rect class="box" x="570" y="18" width="124" height="36" rx="3"/>
+            <text x="632" y="41" text-anchor="middle">呼叫记录</text>
+
+            <path class="ln" d="M84,54 L84,336 M262,54 L262,336 M452,54 L452,336 M632,54 L632,336" stroke-dasharray="3 4" stroke="#D8D2C5"/>
+
+            <path class="ln" d="M84,96 L262,96" marker-end="url(#ar3)"/>
+            <text class="t-lab" x="173" y="88" text-anchor="middle">点「缺料呼叫」选名称</text>
+
+            <path class="ln" d="M262,140 L452,140" marker-end="url(#ar3)"/>
+            <text class="t-lab" x="357" y="132" text-anchor="middle">推送五要素</text>
+
+            <path class="ln" d="M262,184 L632,184" marker-end="url(#ar3)"/>
+            <text class="t-lab" x="270" y="176">写入「已呼叫」，角标 +1</text>
+
+            <path class="ln" d="M452,238 L262,238" marker-end="url(#ar3)"/>
+            <text class="t-lab" x="357" y="230" text-anchor="middle">处理完成回执 · 原型 26 秒后模拟</text>
+
+            <path class="ln" d="M262,282 L632,282" marker-end="url(#ar3)"/>
+            <text class="t-lab" x="270" y="274">转「已处理」，角标 −1</text>
+
+            <path class="ln-d" d="M262,326 L84,326" marker-end="url(#ar3a)"/>
+            <text class="t-lab" x="173" y="318" text-anchor="middle">提示「告警自动消除」</text>
+          </svg>
+          <figcaption><b>图 3　缺料呼叫的闭环时序。</b>四要素由系统带入、缺料名称由操作工点选，合成一条五要素消息推给车间主任；记录先落「已呼叫」，回执到达后转「已处理」，底栏角标由此 +1、−1。其它异常走同一条链路，只换消息类型。</figcaption>
+        </figure>
+
+        <p>提交即生成一条「缺料」记录、底栏角标 +1；回执到达后状态转「已处理」、角标 −1，并提示「告警自动消除」。这一步在原型里用 26 秒定时模拟，接入后由移动通知终端的真实回执驱动。</p>
+
+        <h3>4.7 其它异常</h3>
+        <p>选择异常类型（设备故障 / 断针 / 断线 / 张力异常）并填写描述，提交后进入呼叫记录，链路与缺料一致。</p>
+
+        <h3>4.8 呼叫记录</h3>
+        <p>按时间倒序列出本班的缺料、异常与底线告警，含类型标签、内容摘要与状态（已呼叫 / 已处理）。底栏角标只统计未处理条目。</p>
+
+        <h3>4.9 设置 · 人员管理（只读）</h3>
+        <ul>
+          <li><strong>员工列表：</strong>序号、姓名、账号、部门、角色、创建时间；支持按姓名、账号、部门搜索与分页，<strong>不提供新增 / 编辑 / 删除</strong>。</li>
+          <li><strong>角色列表：</strong>展示 8 项权限（底线监测、报工、缺料呼叫、其它异常、人员管理、工序管理、SOP 管理、数据导出）的授予情况，勾选框为只读态，卡片右上角显示「已授予 / 总数」。</li>
+          <li>右下角标注「由 PC 端下发 · 工位机侧只读」。人员与角色属于组织数据，由 PC 端统一维护，避免车间现场误改造成账号错乱。</li>
+        </ul>
+
+        <h3>4.10 设置 · 工序管理 / 关于本机</h3>
+        <p>工序管理只读展示当前工位绑定的工序、标准工时、绑定 SOP 与绑定状态（含「当前」标记），提供「同步工序」拉取动作，<strong>不可在工位机增删改</strong>；关于本机展示设备编码、固件、IP、掩码、网关、MAC 与传感器状态，服务器地址与端口可现场修改（实施需要），并可重启终端或恢复初始数据。</p>
+
+        <h3>4.11 SOP 列表与播放</h3>
+        <p>按文件名称搜索，列表含下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成。</p>
+
+        <h3>4.12 个人资料 / 退出</h3>
+        <p>姓名、手机、邮箱可编辑并保存，保存后顶栏账号名同步；账号与上岗日期只读；底部提供退出登录。</p>
+
+        <h3>4.13 PC 端管理（后台）</h3>
+        <p><strong>入口。</strong>设备框外右下角「PC 端管理」，与「交互说明」并列。打开后是一层带浏览器窗口外框的后台界面（左侧导航 + 内容区），与工位机是两个独立端，数据同源——任一端修改，另一端即时可见。</p>
+        <table>
+          <tr><th style="width:132px">视图</th><th>内容</th></tr>
+          <tr><td>概览</td><td>在线工位数、本班报工、本班底线告警、待处理呼叫四项指标；工位机终端台账（编码 / 工位 / IP / 固件 / 状态）；最近呼叫列表。</td></tr>
+          <tr><td>人员与角色</td><td>员工增删改查 + 搜索分页；角色的新建 / 重命名 / 删除与 8 项权限勾选。被员工占用的角色禁止删除，改名后已用该角色的员工自动同步。</td></tr>
+          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP；SOP 文件登记与删除（被工序引用的文件禁止删除）。当前工位绑定工序受保护，不可删除。</td></tr>
+          <tr><td>告警方案模板</td><td>方案的新增 / 删除、名称·适用规格·阈值编辑（200–60,000 针校验）、恢复出厂默认，并列出每组方案被哪些在线终端占用。被占用的方案禁止删除（硬性拦截，提示占用终端编码），须等这些终端切换后方可删除；离线终端不阻塞。保存后立即下发到工位机右栏。</td></tr>
+          <tr><td>设备与工位</td><td>终端台账（含每台终端正在使用的方案）、对在线终端远程下发方案切换、当前工位上下文（车间 / 产线 / 工位 / 产品 / 工序）与 MES 服务器地址。工位机顶栏显示的就是这里下发的值；远程切换后原方案的占用即被释放。</td></tr>
+        </table>
+
+        <p>删除按占用关系判定，不看点击次数——被用的方案在页面上<strong>没有删除按钮</strong>，而不是点了再提示（图 4）。</p>
+
+        <figure class="fig">
+          <svg viewBox="0 0 700 300" role="img" aria-label="告警方案的占用与删除判定">
+            <defs>
+              <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A9A395"/></marker>
+            </defs>
+
+            <path class="dia" d="M150,106 L216,150 L150,194 L84,150 z"/>
+            <text x="150" y="145" text-anchor="middle" font-size="10.5">有终端正在</text>
+            <text x="150" y="161" text-anchor="middle" font-size="10.5">使用该方案？</text>
+
+            <rect class="box" x="320" y="42" width="280" height="34" rx="3"/>
+            <text x="460" y="64" text-anchor="middle">删除控件不出现，也不可点</text>
+
+            <rect class="box" x="320" y="96" width="280" height="34" rx="3"/>
+            <text x="460" y="118" text-anchor="middle">页内标出占用终端与工位</text>
+
+            <rect class="box" x="320" y="150" width="280" height="34" rx="3"/>
+            <text x="460" y="172" text-anchor="middle">终端本地切换 / 后台远程下发</text>
+
+            <rect class="box-a" x="320" y="204" width="280" height="34" rx="3"/>
+            <text x="460" y="226" text-anchor="middle">占用释放，才转为可删</text>
+
+            <rect class="box-a" x="34" y="248" width="266" height="34" rx="3"/>
+            <text x="167" y="270" text-anchor="middle">无终端占用（离线不阻塞）→ 可直接删除</text>
+
+            <path class="ln" d="M150,106 L150,59 L320,59" marker-end="url(#ar4)"/>
+            <text class="t-lab" x="161" y="98">是</text>
+
+            <path class="ln" d="M150,194 L150,248" marker-end="url(#ar4)"/>
+            <text class="t-lab" x="162" y="222">否</text>
+
+            <path class="ln" d="M460,76 L460,96" marker-end="url(#ar4)"/>
+            <path class="ln" d="M460,130 L460,150" marker-end="url(#ar4)"/>
+            <path class="ln" d="M460,184 L460,204" marker-end="url(#ar4)"/>
+          </svg>
+          <figcaption><b>图 4　告警方案的占用判定。</b>「使用中」按在线终端的当前方案计算：只要有一台在线终端在用，删除控件就不渲染；须先在终端或后台把该终端切走，占用释放后按钮才出现。离线终端不计入占用，避免因一台离线机长期锁死模板。</figcaption>
+        </figure>
+
+        <div class="note"><strong>端的分工。</strong>组织数据（人、角色、工序、阈值模板）归 PC 端维护，工位机现场只读；操作数据（计数、清零、报工、呼叫）归工位机产生，PC 端只汇总不改写。划分依据是现场触控屏的输入成本：改一条权限或一个阈值要跳出三个弹层，不如交给后台一次配好。</div>
+
+        <h2 id="d5"><i>05</i>讲解与演示</h2>
+        <p>真实节奏下走满一卷底线需要两小时以上，直接演示会卡在等待上。原型内置三种方式解决这个问题，均在界面之外，不占正常操作路径。</p>
+
+        <h3>5.1 动线脚本</h3>
+        <p>按 <code>Shift + D</code> 唤出顶部「动线脚本」按钮，点击后自动走完下列 8 步，全程约 20 秒；底部浮条显示当前步骤，随时可「结束」接管。</p>
+        <table>
+          <tr><th style="width:44px">步</th><th style="width:180px">动作</th><th>看点</th></tr>
+          <tr><td>1</td><td>登录工位机</td><td>账号由 PC 端下发，数据归属到人</td></tr>
+          <tr><td>2</td><td>MES 下发今日工单</td><td>四张待完成工单与各自进度</td></tr>
+          <tr><td>3</td><td>底线计数运行</td><td>针动作驱动，进度逼近阈值</td></tr>
+          <tr><td>4</td><td>触发底线不足告警</td><td>全屏蒙板截住视线，计数不中断</td></tr>
+          <tr><td>5</td><td>取消告警</td><td>二次确认，本卷不再重复提醒</td></tr>
+          <tr><td>6</td><td>点按报工</td><td>进度实时回写工单</td></tr>
+          <tr><td>7</td><td>缺料呼叫</td><td>五要素一并推送车间主任</td></tr>
+          <tr><td>8</td><td>处理回执</td><td>状态转「已处理」，告警同步消除</td></tr>
+        </table>
+
+        <h3>5.2 计数倍速</h3>
+        <p>长按顶栏设备编码 <code>WS-A03-0117</code> 约 0.8 秒，弹出倍速面板（1× / 10× / 30× / 100×）。开启后时钟旁出现 <code>×N</code> 小标，点它可调整或还原。1× 为真实节奏（≈67 针/分），100× 约 1.5 分钟即可走满 9,000 针。刷新后自动恢复 1×，界面不出现常驻入口。</p>
+
+        <h3>5.3 设计标注</h3>
+        <p>左下角「设计标注」默认开启：每个可操作元素浮出蓝色编号圆点，右侧同步列出本页全部点位，编号与界面位置一一对应。每条分「设计」与「操作」两段，前者说明为什么这样设计，后者说明现场怎么点。</p>
+        <ul>
+          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 76 处点位。</li>
+          <li><strong>定位。</strong>点编号或右侧条目，对应元素出现琥珀色描边并高亮，便于讲解时指认；点编号只做定位，不会误触发该元素本身的动作。</li>
+          <li><strong>打印。</strong>标注开启时按 ⌘P / Ctrl+P 输出「页面名 + 编号 + 设计 / 操作」的 A4 对照表；关闭标注或打开本文档时打印的是本说明，两套输出互不干扰。</li>
+          <li><strong>边界。</strong>普通编辑弹窗（新增员工、方案设置等）与说明文档打开时不显示标注，避免圆点浮在弹窗上造成误读。</li>
+        </ul>
+
+        <h3>5.4 PC 端入口</h3>
+        <p>右下角「PC 端管理」切到后台界面，用于讲清「PC 端配置 → 工位机生效」的数据链路：改一条阈值或加一个方案，切回工位机即可看到结果。实际环境中两端是独立系统，不会同屏出现。</p>
+
+        <h2 id="d6"><i>06</i>设计说明</h2>
+        <ul>
+          <li><strong>版式。</strong>16:9 横屏 1280×800 固定画布，三栏结构：工单 / 计数 / 方案，触控热区不小于 44px，主操作「报工」置于拇指自然落点。</li>
+          <li><strong>视觉。</strong>深炭灰蓝底 + 琥珀色主数值，红色仅用于告警；车缝车间强光环境下对比度更高，长时间注视不易疲劳。数字使用等宽字形，避免累加时宽度跳动。</li>
+          <li><strong>状态。</strong>正常 / 告警 / 设置三态互斥，任一时刻只有一个主任务；所有破坏性操作（清零、切换方案、取消告警、删除）均需二次确认。</li>
+          <li><strong>端的分工。</strong>工位机承担「现场执行」：计数、告警、报工、呼叫，界面大字、强对比、热区大；PC 端承担「配置与汇总」：人员、角色、工序、SOP、阈值模板，界面信息密度高、表格为主。两端共用一套深色设计语言，避免被当成两个系统。</li>
+          <li><strong>界面取舍。</strong>报工、缺料、其它异常、工作完成情况四项需要一个「落地位置」：都做成独立页面会让底栏变成六个入口，现场要记路径。最终收成「工作台一屏 + 底栏四个动作入口」，报工直接落在计数区，缺料与异常走底部弹层，看完即关，不离开当前工位上下文。</li>
+          <li><strong>配色取舍。</strong>不用常见的深蓝绿：车间顶灯偏冷、屏幕反光强，蓝绿在低对比下容易糊成一片。改用深炭灰底 + 琥珀主数值，红色只留给告警，正常状态不出现红色，告警一出现就足够刺眼。</li>
+        </ul>
+
+        <h2 id="d7"><i>07</i>待接入清单</h2>
+        <table>
+          <tr><th style="width:150px">项目</th><th>说明</th><th style="width:96px">状态</th></tr>
+          <tr><td>MES 工单接口</td><td>当前为内置模拟数据，需接 <code>/api/orders/today</code> 与报工回写</td><td><span class="tagx no">待接入</span></td></tr>
+          <tr><td>针动作采集</td><td>霍尔/光电传感器信号，原型以定时器模拟 12 Hz 采样</td><td><span class="tagx no">待接入</span></td></tr>
+          <tr><td>告警推送</td><td>向移动通知终端推送缺料/告警，含回执状态同步</td><td><span class="tagx no">待接入</span></td></tr>
+          <tr><td>账号鉴权</td><td>PC 端下发账号的登录校验与令牌续期</td><td><span class="tagx no">待接入</span></td></tr>
+          <tr><td>PC 端鉴权与审批流</td><td>后台登录、角色数据权限、变更审核；当前为单账号示意实现</td><td><span class="tagx no">待接入</span></td></tr>
+          <tr><td>移动通知终端</td><td>车间主任接单、处理与回执界面（当前由工位机文案模拟）</td><td><span class="tagx no">不在范围</span></td></tr>
+        </table>
+
+        <div class="doc__foot">
+          <span>缝纫线 MES · 工位一体终端 交互原型说明</span>
+          <span>2024-06-10</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PC 端管理（后台） ============ -->
+<div class="pc" id="pc">
+  <div class="pc__scrim" data-action="close-pc"></div>
+  <div class="pc__win">
+    <div class="pc__bar">
+      <span class="pc__dots"><i></i><i></i><i></i></span>
+      <span class="pc__title">MES 后台管理 · 缝纫线</span>
+      <span class="pc__url">http://mes.nacheng.local/admin</span>
+      <span class="pc__sp"></span>
+      <span class="pc__user">陈志强 · 超级管理员</span>
+      <button class="pc__back" data-action="close-pc">返回工位机 →</button>
+    </div>
+    <div class="pc__body">
+      <aside class="pc__nav" id="pcNav"></aside>
+      <main class="pc__main">
+        <header class="pc__head">
+          <div><h2 id="pcTitle">人员与角色</h2><span id="pcSub"></span></div>
+          <div class="pc__hint">改动即时下发 · <b id="pcSync">已同步</b></div>
+        </header>
+        <div class="pc__content" id="pcContent"></div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   工位一体机 · 缝纫线 MES 交互原型
+   单文件 / 无依赖 / 状态机 + localStorage
+   ============================================================ */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const fmt = n => Number(n).toLocaleString('en-US');
+const pad = n => String(n).padStart(2, '0');
+
+const STORE_KEY = 'ws-proto-v2';
+
+const DEFAULT_PRESETS = [
+  { id: 'a', name: '底线根数', spec: '常规涤纶底线', threshold: 9000 },
+  { id: 'b', name: '牛仔厚料', spec: '牛仔厚料底线', threshold: 6000 },
+  { id: 'c', name: '涤纶薄料', spec: '涤纶薄料底线', threshold: 8000 },
+  { id: 'd', name: '装饰明线', spec: '装饰明线底线', threshold: 5000 },
+  { id: 'e', name: '弹力包芯', spec: '弹力包芯底线', threshold: 7500 }
+];
+const THR_MIN = 200, THR_MAX = 60000;
+
+const CTX = {
+  workshop: '缝纫一车间',
+  line: 'A 线',
+  station: '03 工位',
+  product: '涤纶高强线 40S/2',
+  process: '合股-04'
+};
+
+function seed() {
+  return {
+    logged: false,
+    route: 'login',
+    user: {
+      name: '陈志强', acct: 'chenzq', role: '超级管理员', dept: '缝纫一车间',
+      phone: '138****6621', email: 'chenzq@nacheng.cn', onboard: '2023-11-02'
+    },
+    count: 0,
+    resets: 58,
+    reports: 0,
+    scheme: 'a',
+    threshold: 9000,
+    presets: DEFAULT_PRESETS.map(p => ({ ...p })),
+    /* 终端台账：scheme = 该终端正在使用的方案。cur 那台就是当前工位机，其方案恒等于 S.scheme */
+    fleet: [
+      { code: 'WS-A03-0117', line: '缝纫一车间 · A 线 · 03 工位', ip: '192.168.10.117', fw: 'V2.4.1', st: '在线', cur: true, scheme: null },
+      { code: 'WS-A05-0121', line: '缝纫一车间 · A 线 · 05 工位', ip: '192.168.10.121', fw: 'V2.4.1', st: '在线', scheme: 'c' },
+      { code: 'WS-B02-0208', line: '缝纫二车间 · B 线 · 02 工位', ip: '192.168.10.208', fw: 'V2.3.9', st: '离线', scheme: 'e' }
+    ],
+    alarm: false,
+    orders: [
+      { no: 'SO240618-07', name: '涤纶高强线 40S/2', proc: '合股-04', qty: 3000, done: 1240 },
+      { no: 'SO240618-09', name: '涤纶高强线 20S/3', proc: '捻线-02', qty: 2000, done: 860 },
+      { no: 'SO240619-02', name: '尼龙包芯线 70D', proc: '并线-01', qty: 1500, done: 380 },
+      { no: 'SO240619-05', name: '涤纶缝纫线 40S/2', proc: '合股-04', qty: 2500, done: 0 }
+    ],
+    staff: [
+      { id: 1, name: '陈志强', acct: 'chenzq', dept: '缝纫一车间', role: '车间主任', created: '2023-11-02' },
+      { id: 2, name: '李海燕', acct: 'lihy', dept: '缝纫一车间', role: '班组长', created: '2024-01-15' },
+      { id: 3, name: '王晓梅', acct: 'wangxm', dept: '缝纫一车间', role: '操作工', created: '2024-02-20' },
+      { id: 4, name: '刘建国', acct: 'liujg', dept: '设备科', role: '设备工程师', created: '2024-03-05' },
+      { id: 5, name: '赵敏', acct: 'zhaom', dept: '质检科', role: '质检员', created: '2024-04-11' }
+    ],
+    roles: [
+      { id: 1, name: '车间主任', perms: ['底线监测', '报工', '缺料呼叫', '其它异常', '人员管理', '工序管理', 'SOP 管理', '数据导出'] },
+      { id: 2, name: '班组长', perms: ['底线监测', '报工', '缺料呼叫', '其它异常', 'SOP 管理'] },
+      { id: 3, name: '操作工', perms: ['底线监测', '报工', '缺料呼叫', 'SOP 管理'] },
+      { id: 4, name: '质检员', perms: ['底线监测', '其它异常', 'SOP 管理', '数据导出'] },
+      { id: 5, name: '设备工程师', perms: ['底线监测', '其它异常', '工序管理', 'SOP 管理'] }
+    ],
+    processes: [
+      { code: '合股-04', name: '倍捻合股', time: '2.4 min/件', sop: '合股机穿线作业指导.pdf', bind: true },
+      { code: '捻线-02', name: '一次捻线', time: '1.8 min/件', sop: '捻线机作业标准.pdf', bind: true },
+      { code: '并线-01', name: '并线', time: '1.2 min/件', sop: '并线张力调整.pdf', bind: false },
+      { code: '摇纱-03', name: '摇纱成筒', time: '0.9 min/件', sop: '摇纱机点检表.pdf', bind: true }
+    ],
+    sops: [
+      { id: 1, name: '底线更换标准作业 SOP.pdf', date: '2024-05-12 09:20', size: '1.8 MB' },
+      { id: 2, name: '合股机穿线作业指导.pdf', date: '2024-04-28 15:02', size: '2.4 MB' },
+      { id: 3, name: '断线处理与接头规范.pdf', date: '2024-04-16 11:40', size: '960 KB' },
+      { id: 4, name: '工位机班前点检表.pdf', date: '2024-03-30 08:15', size: '420 KB' }
+    ],
+    calls: [],
+    setTab: 'staff',
+    staffTab: 'list',
+    staffQuery: '',
+    staffPage: 1,
+    sopQuery: '',
+    loop: true
+  };
+}
+
+let S = (() => {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return seed();
+    const saved = JSON.parse(raw);
+    const st = Object.assign(seed(), saved, { logged: false, route: 'login', alarm: false });
+    /* 方案必含 id / 名称 / 适用规格 / 阈值四项，缺失或为空数组时按默认值兜底 */
+    const list = (Array.isArray(st.presets) && st.presets.length) ? st.presets : DEFAULT_PRESETS;
+    st.presets = list.map((p, i) => ({
+      id: p.id || 'p' + (i + 1),
+      name: p.name || '方案 ' + (i + 1),
+      spec: p.spec || (DEFAULT_PRESETS[i] ? DEFAULT_PRESETS[i].spec : '—'),
+      threshold: Number(p.threshold) || 6000
+    }));
+    /* 终端台账：老存档没有 fleet，或当前工位机误存了方案，统一兜底 */
+    const fl = (Array.isArray(st.fleet) && st.fleet.length) ? st.fleet : seed().fleet;
+    st.fleet = fl.map(d => ({ ...d, scheme: d.cur ? null : (d.scheme || st.presets[0].id) }));
+    /* 方案被删空或 scheme 悬空时回落到第一组 */
+    if (!st.presets.some(p => p.id === st.scheme)) {
+      st.scheme = st.presets[0].id;
+      st.threshold = st.presets[0].threshold;
+    }
+    return st;
+  } catch (e) { return seed(); }
+})();
+
+const PERSIST = ['user', 'count', 'resets', 'reports', 'scheme', 'threshold', 'presets', 'fleet', 'orders', 'staff', 'roles', 'processes', 'sops', 'calls'];
+function save() {
+  try {
+    const o = {};
+    PERSIST.forEach(k => o[k] = S[k]);
+    localStorage.setItem(STORE_KEY, JSON.stringify(o));
+  } catch (e) {}
+}
+
+/* ---------------- 基础视图 ---------------- */
+function showRoute(route) {
+  S.route = route;
+  ['login', 'home', 'settings', 'profile', 'sop'].forEach(r => {
+    const el = $('#view-' + r);
+    if (el) el.classList.toggle('is-on', r === route);
+  });
+  if (route === 'home') renderHome();
+  if (route === 'settings') renderSettings();
+  if (route === 'profile') renderProfile();
+  if (route === 'sop') renderSop();
+}
+
+function renderHome() {
+  $('#tbName').textContent = S.user.name;
+  $('#tbAvatar').textContent = S.user.name.slice(0, 1);
+  renderOrders();
+  renderSchemes();
+  renderStats();
+  renderCalls();
+  paintCount();
+}
+
+function renderOrders() {
+  const total = S.orders.reduce((a, o) => a + o.done, 0);
+  const goal = S.orders.reduce((a, o) => a + o.qty, 0);
+  $('#ordTotal').textContent = fmt(total);
+  $('#ordGoal').textContent = fmt(goal);
+  $('#orders').innerHTML = S.orders.map((o, i) => {
+    const pct = Math.round(o.done / o.qty * 100);
+    return `<div class="order ${i === 0 ? 'is-active' : ''}">
+      <div class="order__top">
+        <span class="order__no">${o.no}</span>
+        <span class="order__qty mono">${fmt(o.done)} / ${fmt(o.qty)}</span>
+      </div>
+      <div class="order__name">${o.name}</div>
+      <div class="order__proc">工序 ${o.proc}</div>
+      <div class="bar"><i class="${pct >= 100 ? 'is-done' : ''}" style="width:${Math.min(pct, 100)}%"></i></div>
+    </div>`;
+  }).join('');
+}
+
+function renderSchemes() {
+  const box = $('#schemes');
+  box.classList.toggle('is-dense', S.presets.length > 5);
+  box.innerHTML = S.presets.map(p => `
+    <button class="scheme ${p.id === S.scheme ? 'is-on' : ''}" data-action="ask-scheme" data-id="${p.id}">
+      <span class="scheme__txt">
+        <span class="scheme__num">${fmt(p.threshold)}</span>
+        <span class="scheme__name">${p.name}</span>
+      </span>
+      <span class="scheme__dot"></span>
+    </button>`).join('');
+}
+
+function renderStats() {
+  $('#statThreshold').textContent = fmt(S.threshold);
+  $('#statResets').textContent = S.resets;
+  $('#statReports').textContent = fmt(S.reports);
+}
+
+function paintCount() {
+  $('#counterValue').textContent = fmt(S.count);
+  const pct = Math.min(S.count / S.threshold * 100, 100);
+  $('#counterFill').style.width = pct + '%';
+  $('#counterPct').textContent = pct.toFixed(1) + '%';
+  $('#counterMin').textContent = '阈值 ' + fmt(S.threshold);
+  $('#remain').textContent = fmt(Math.max(S.threshold - S.count, 0));
+  const perMin = 62 * boost;
+  const mins = Math.max(Math.round((S.threshold - S.count) / perMin), 0);
+  $('#eta').textContent = mins <= 0 ? '已超阈值' : mins + ' 分钟';
+}
+
+function renderCalls() {
+  const pending = S.calls.filter(c => c.status === '已呼叫').length;
+  const badge = $('#callBadge');
+  badge.textContent = pending;
+  badge.style.display = pending ? 'inline-grid' : 'none';
+}
+
+/* ---------------- 计数引擎 ---------------- */
+let tickTimer = null;
+let speed = 1;
+let muted = false;   // 取消告警后本卷不再重复弹窗，清零 / 切换方案后重新武装
+let boost = 1;       // 隐藏加速倍数（1 = 真实节奏 ≈67 针/分）
+const BOOSTS = [
+  { v: 1,   name: '真实节奏', hint: '≈ 67 针/分' },
+  { v: 10,  name: '快速计数', hint: '≈ 11 针/秒' },
+  { v: 30,  name: '快速计数', hint: '≈ 33 针/秒' },
+  { v: 100, name: '告警验证', hint: '≈ 110 针/秒' }
+];
+
+function tickInterval() { return Math.max(900 / Math.min(boost, 12), 60); }
+function tickStep() { return Math.max(1, Math.round(boost / Math.min(boost, 12))); }
+
+function tick() {
+  if (!S.logged || S.route !== 'home') return;
+  S.count += (Math.random() < 0.32 ? 2 : 1) * speed * tickStep();
+  paintCount();
+  if (S.count >= S.threshold && !S.alarm && !muted) triggerAlarm();
+  if (S.count % 12 === 0) save();
+}
+
+function startTicker() {
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(tick, tickInterval());
+}
+
+function setBoost(v) {
+  boost = v;
+  startTicker();
+  const chip = $('#boostChip');
+  chip.classList.toggle('is-on', boost > 1);
+  $('#boostVal').textContent = boost;
+  paintCount();
+  toast(boost > 1 ? `计数加速 ×${boost} 已开启 · 仅影响当前节奏` : '已恢复真实计数节奏（≈67 针/分）', boost > 1);
+  renderBoostPop();
+}
+
+function renderBoostPop() {
+  $('#boostPop').innerHTML = `
+    <div class="boost-pop__head"><span>计数加速 · 隐藏开关</span><span>长按设备编码</span></div>
+    ${BOOSTS.map(b => `
+      <button class="boost-opt ${b.v === boost ? 'is-on' : ''}" data-action="set-boost" data-v="${b.v}">
+        <b>${b.v === 1 ? '1×' : b.v + '×'}</b>
+        <span>${b.name}</span>
+        <i>${b.hint}</i>
+      </button>`).join('')}`;
+}
+
+function toggleBoostPop(force) {
+  const pop = $('#boostPop');
+  const on = force !== undefined ? force : !pop.classList.contains('is-on');
+  if (on) renderBoostPop();
+  pop.classList.toggle('is-on', on);
+}
+
+/* 长按设备编码 0.8s 唤出（鼠标 / 触摸通用） */
+let lpTimer = null;
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.st-code')) return;
+  clearTimeout(lpTimer);
+  lpTimer = setTimeout(() => toggleBoostPop(true), 800);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+  document.addEventListener(ev, () => clearTimeout(lpTimer)));
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('.st-code') || e.target.closest('#boostPop') || e.target.closest('#boostChip')) return;
+  toggleBoostPop(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  toggleBoostPop(false);
+  $('#doc').classList.remove('is-on');
+  closeOverlay();
+});
+
+function triggerAlarm() {
+  S.alarm = true;
+  $('#alarmCount').textContent = fmt(S.count);
+  $('#alarmThreshold').textContent = fmt(S.threshold);
+  $('#alarmScheme').textContent = (S.presets.find(p => p.id === S.scheme) || {}).name || '—';
+  $('#alarm').classList.add('is-on');
+  const exists = S.calls.some(c => c.type === '底线告警' && c.status === '已呼叫');
+  if (!exists) {
+    S.calls.unshift({ id: Date.now(), type: '底线告警', title: '底线不足 · ' + CTX.station, detail: '计数 ' + fmt(S.count) + ' 针已达阈值 ' + fmt(S.threshold), time: now(), status: '已呼叫' });
+    renderCalls();
+    save();
+  }
+}
+
+function now() {
+  return stamp(demoNow(), true).slice(5);
+}
+
+/* 场景日期：文档与全部演示数据统一锚定在 2024-06-10，时分秒仍走真实时钟。
+   需要改演示日期时只改下面这一处。 */
+const DEMO_DAY = [2024, 5, 10];
+function demoNow() {
+  const t = new Date();
+  const d = new Date(DEMO_DAY[0], DEMO_DAY[1], DEMO_DAY[2]);
+  d.setHours(t.getHours(), t.getMinutes(), t.getSeconds());
+  return d;
+}
+function stamp(d, withTime) {
+  const s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return withTime ? `${s} ${pad(d.getHours())}:${pad(d.getMinutes())}` : s;
+}
+
+/* ---------------- 弹窗系统 ---------------- */
+function closeOverlay() {
+  const root = $('#modalRoot');
+  root.classList.remove('is-on');
+  root.innerHTML = '';
+  root.dataset.anno = '';
+}
+
+function dialog({ title, desc, ok = '确定', cancel = '取消', tone = '', onOk }) {
+  const root = $('#modalRoot');
+  root.dataset.anno = '';
+  root.innerHTML = `
+    <div class="mask" data-action="close-overlay"></div>
+    <div class="modal">
+      <button class="modal__x" data-action="close-overlay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="modal__head">${title}</div>
+      <div class="modal__body">${desc}</div>
+      <div class="modal__foot">
+        <button class="btn" data-action="close-overlay">${cancel}</button>
+        <button class="btn ${tone === 'danger' ? 'btn--danger' : 'btn--primary'}" id="dlgOk">${ok}</button>
+      </div>
+    </div>`;
+  root.classList.add('is-on');
+  $('#dlgOk').onclick = () => { closeOverlay(); onOk && onOk(); };
+}
+
+function sheet({ title, body, foot, anno }) {
+  const root = $('#modalRoot');
+  root.dataset.anno = anno || '';
+  root.innerHTML = `
+    <div class="mask" data-action="close-overlay"></div>
+    <div class="sheet">
+      <div class="sheet__head">
+        <h3>${title}</h3>
+        <button class="modal__x" style="position:static" data-action="close-overlay">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet__body" id="sheetBody">${body}</div>
+      <div class="sheet__foot">${foot}</div>
+    </div>`;
+  root.classList.add('is-on');
+}
+
+let toastTimer = null;
+function toast(msg, warn = false) {
+  const t = $('#toast');
+  $('#toastTxt').textContent = msg;
+  t.classList.toggle('is-warn', warn);
+  t.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-on'), 2400);
+}
+
+/* ---------------- 登录 ---------------- */
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const acct = $('#loginAcct').value.trim();
+  const pwd = $('#loginPwd').value.trim();
+  const err = $('#loginErr');
+  if (!acct || !pwd) { err.textContent = '请输入账号与密码'; return; }
+  if (pwd.length < 6) { err.textContent = '密码错误，请重试（测试密码 123456）'; return; }
+  err.textContent = '';
+  S.logged = true;
+  showRoute('home');
+  startTicker();
+  toast('已登录，数据将汇总到 ' + S.user.name + ' 名下');
+});
+
+function doLogout() {
+  S.logged = false;
+  S.alarm = false;
+  $('#alarm').classList.remove('is-on');
+  showRoute('login');
+  save();
+}
+
+/* ---------------- 设置：人员管理 ---------------- */
+const ALL_PERMS = ['底线监测', '报工', '缺料呼叫', '其它异常', '人员管理', '工序管理', 'SOP 管理', '数据导出'];
+
+function renderSettings() {
+  $$('#snav button').forEach(b => b.classList.toggle('is-on', b.dataset.set === S.setTab));
+  const body = $('#settingsBody');
+  if (S.setTab === 'staff') body.innerHTML = staffHTML();
+  else if (S.setTab === 'process') body.innerHTML = processHTML();
+  else if (S.setTab === 'about') body.innerHTML = aboutHTML();
+  else if (S.setTab === 'sop') { showRoute('sop'); return; }
+  if (S.setTab === 'staff') bindStaff();
+}
+
+/* ================= PC 端（后台管理） ================= */
+const PC = { open: false, view: 'overview' };
+
+/* 终端台账（可持久化，见 S.fleet）：当前工位机那台使用 S.scheme，其余各自记录 */
+const FLEET = S.fleet;
+const online = d => d.st === '在线';
+const devScheme = d => d.cur ? S.scheme : d.scheme;
+const presetOf = id => S.presets.find(p => p.id === id) || null;
+const schemeName = id => (presetOf(id) || {}).name || '待下发';
+/* 正在使用某方案的在线终端（离线终端不阻塞删除，重新上线时按最新配置下发） */
+function schemeUsers(id) {
+  return S.fleet.filter(d => online(d) && devScheme(d) === id);
+}
+
+const PC_NAV = [
+  { id: 'overview', name: '概览', sub: '今日产线运行情况', icon: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>' },
+  { id: 'staff', name: '人员与角色', sub: '员工账号与角色权限下发', icon: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.4c2.6.2 4.5 2 4.5 4.6"/>' },
+  { id: 'process', name: '工序与 SOP', sub: '工序下发与作业文件绑定', icon: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>' },
+  { id: 'scheme', name: '告警方案模板', sub: '底线阈值统一下发', icon: '<path d="M4 8h9M17 8h3M4 16h5M13 16h7"/><circle cx="15" cy="8" r="2"/><circle cx="11" cy="16" r="2"/>' },
+  { id: 'device', name: '设备与工位', sub: '终端台账与工位绑定', icon: '<rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M9 20h6M12 16.5V20"/>' }
+];
+
+/* 工位机设备框 .stage 是 position:fixed 的独立层叠上下文，PC 面板(z 88)会整层盖住它，
+   导致 PC 里打开的弹窗/抽屉/提示被压在下面 —— 看起来就是「点了没反应」。
+   所以 PC 打开期间把这两层临时挂到 PC 面板里，关闭时再挂回去。 */
+const MODAL_HOME = $('#modalRoot').parentElement;
+const TOAST_HOME = $('#toast').parentElement;
+
+function openPC(view) {
+  PC.open = true;
+  PC.view = view || PC.view;
+  closeOverlay();                    // 工位机上若还开着弹窗，先收掉，避免被一起搬进 PC 面板
+  const pcEl = $('#pc');
+  pcEl.append($('#modalRoot'), $('#toast'));
+  pcEl.classList.add('is-on');
+  document.body.classList.add('body-pc-open');
+  renderPC();
+}
+function closePC() {
+  PC.open = false;
+  closeOverlay();
+  MODAL_HOME.append($('#modalRoot'));
+  TOAST_HOME.append($('#toast'));
+  $('#pc').classList.remove('is-on');
+  document.body.classList.remove('body-pc-open');
+  renderSchemes(); renderStats(); paintCount();
+  if (S.route === 'settings') renderSettings();
+}
+
+/* 任一端的改动都走这里：工位机与 PC 端同时刷新，保证两端一致 */
+function refreshAdmin() {
+  renderSchemes(); renderStats(); paintCount();
+  if (S.route === 'settings') renderSettings();
+  if (PC.open) renderPC();
+  $('#pcSync') && ($('#pcSync').textContent = '已同步 ' + stamp(demoNow(), true).slice(11));
+}
+
+const PC_VIEWS = {
+  overview() {
+    const pending = S.calls.filter(c => c.status === '已呼叫').length;
+    const alarms = S.calls.filter(c => c.type === '底线告警').length;
+    return `<div class="kpi-grid">
+        <div class="kpi"><label>在线工位机</label><b>${S.fleet.filter(online).length}<small>/ ${S.fleet.length} 台</small></b></div>
+        <div class="kpi"><label>本班报工</label><b>${fmt(S.reports)}<small>件</small></b></div>
+        <div class="kpi"><label>本班底线告警</label><b>${alarms}<small>次</small></b></div>
+        <div class="kpi"><label>待处理呼叫</label><b>${pending}<small>条</small></b></div>
+      </div>
+      <div class="sect-title">工位机终端</div>
+      <table>
+        <thead><tr><th style="width:132px">设备编码</th><th>工位</th><th style="width:150px">使用方案</th><th style="width:118px">IP</th><th style="width:74px">固件</th><th style="width:70px">状态</th></tr></thead>
+        <tbody>${FLEET.map(d => `<tr>
+          <td class="mono-cell">${d.code}${d.cur ? ' <span class="tag tag--live">当前</span>' : ''}</td>
+          <td>${d.line}</td>
+          <td>${schemeName(devScheme(d))}</td>
+          <td class="mono-cell">${d.ip}</td><td class="mono-cell">${d.fw}</td>
+          <td><span class="tag ${online(d) ? 'tag--live' : ''}">${d.st}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>
+      <div class="sect-title" style="margin-top:22px">最近呼叫</div>
+      ${S.calls.length ? `<table>
+        <thead><tr><th style="width:90px">类型</th><th>详情</th><th style="width:110px">时间</th><th style="width:90px">状态</th></tr></thead>
+        <tbody>${S.calls.slice(0, 6).map(c => `<tr>
+          <td>${c.type}</td><td style="white-space:normal">${c.detail}</td>
+          <td class="mono-cell">${c.time}</td>
+          <td><span class="tag ${c.status === '已处理' ? 'tag--live' : ''}">${c.status}</span></td>
+        </tr>`).join('')}</tbody></table>` : `<div class="empty">本班暂无呼叫</div>`}`;
+  },
+  staff() { return staffHTML('pc'); },
+  process() {
+    return processHTML('pc') + `
+      <div class="toolbar" style="margin-top:24px">
+        <span class="sect-title" style="margin:0">SOP 作业文件</span>
+        <span style="flex:1"></span>
+        <button class="btn btn--primary" data-action="pc-add-sop">+ 上传 SOP</button>
+      </div>
+      <table>
+        <thead><tr><th>文件名</th><th style="width:150px">上传时间</th><th style="width:100px">大小</th><th style="width:120px">被引用</th><th style="width:80px">操作</th></tr></thead>
+        <tbody>${S.sops.length ? S.sops.map(s => {
+          const used = S.processes.filter(p => p.sop === s.name).length;
+          return `<tr><td>${s.name}</td><td class="mono-cell">${s.date}</td><td class="mono-cell">${s.size}</td>
+            <td style="color:${used ? 'var(--txt)' : 'var(--dim-2)'}">${used ? used + ' 个工序' : '未引用'}</td>
+            <td><button class="link link--danger" data-action="pc-del-sop" data-id="${s.id}">删除</button></td></tr>`;
+        }).join('') : `<tr><td colspan="5"><div class="empty">暂无 SOP 文件</div></td></tr>`}</tbody>
+      </table>`;
+  },
+  scheme() {
+    const onlineCnt = S.fleet.filter(online).length;
+    return `<div class="toolbar">
+        <span style="font-size:12.5px;color:var(--dim)">${S.presets.length} 组阈值下发到 ${onlineCnt} 台在线终端；操作工在现场只能切换方案，不能改数</span>
+        <span style="flex:1"></span>
+        <button class="btn" data-action="reset-presets">恢复默认</button>
+        <button class="btn" data-action="scheme-setting">编辑方案</button>
+        <button class="btn btn--primary" data-action="add-preset">+ 新增方案</button>
+      </div>
+      <table>
+        <thead><tr><th style="width:60px">序</th><th style="width:170px">方案名</th><th>适用规格</th><th style="width:130px">告警阈值</th><th style="width:170px">在线终端占用</th><th style="width:80px">操作</th></tr></thead>
+        <tbody>${S.presets.map((p, i) => {
+          const users = schemeUsers(p.id);
+          return `<tr>
+          <td class="mono-cell">${String.fromCharCode(65 + i)}</td>
+          <td>${p.name}${p.id === S.scheme ? ' <span class="tag tag--live">当前</span>' : ''}</td>
+          <td style="color:var(--dim)">${p.spec || '—'}</td>
+          <td class="mono-cell" style="color:var(--amber)">${fmt(p.threshold)} 针</td>
+          <td style="color:${users.length ? 'var(--txt)' : 'var(--dim-2)'};font-size:11.5px">${users.length ? users.map(u => u.code).join('<br />') : '无'}</td>
+          <td>${users.length
+            ? `<span style="font-size:11px;color:var(--dim-2)" title="需先让占用终端切到其它方案">占用中</span>`
+            : `<button class="link link--danger" data-action="del-preset" data-id="${p.id}">删除</button>`}</td>
+        </tr>`;}).join('')}</tbody>
+      </table>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">
+        阈值＝该规格满梭芯可缝制的针数，达到即触发工位机「底线不足」告警；修改后立即对新计数生效。
+        <strong>被在线终端占用的方案不能删除</strong>，需先让这些终端切到其它方案（当前工位机在现场切换，其余可在「设备与工位」远程下发）；离线终端不阻塞删除，重新上线时按最新配置下发。
+      </div>`;
+  },
+  device() {
+    return `<div class="sect-title">终端台账</div>
+      <table>
+        <thead><tr><th style="width:132px">设备编码</th><th>工位</th><th style="width:150px">使用方案</th><th style="width:118px">IP</th><th style="width:74px">固件</th><th style="width:70px">状态</th><th style="width:78px">操作</th></tr></thead>
+        <tbody>${FLEET.map(d => `<tr>
+          <td class="mono-cell">${d.code}${d.cur ? ' <span class="tag tag--live">当前</span>' : ''}</td>
+          <td>${d.line}</td>
+          <td>${(() => { const sp = presetOf(devScheme(d)); return sp ? `${sp.name} <span class="mono-cell" style="color:var(--dim-2)">${fmt(sp.threshold)}</span>` : '<span style="color:var(--dim-2)">待下发</span>'; })()}</td>
+          <td class="mono-cell">${d.ip}</td><td class="mono-cell">${d.fw}</td>
+          <td><span class="tag ${online(d) ? 'tag--live' : ''}">${d.st}</span></td>
+          <td>${d.cur
+            ? '<span style="font-size:11px;color:var(--dim-2)" title="当前工位机的方案由现场操作工切换">现场切换</span>'
+            : (online(d)
+              ? `<button class="link" data-action="dev-scheme" data-code="${d.code}">切换</button>`
+              : '<span style="font-size:11px;color:var(--dim-2)">离线</span>')}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+      <div class="sect-title" style="margin-top:22px">当前工位上下文（下发到工位机顶栏）</div>
+      <div class="kv">
+        <div>车间</div><div>${CTX.workshop}</div>
+        <div>产线</div><div>${CTX.line}</div>
+        <div>工位</div><div>${CTX.station}</div>
+        <div>产品</div><div>${CTX.product}</div>
+        <div>当前工序</div><div>${CTX.process}</div>
+        <div>MES 服务器</div><div>10.20.0.31 : 8088</div>
+      </div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:14px">
+        工位上下文由实施人员在后台维护，工位机侧只读展示；网络参数可在工位机「设置 → 关于本机」现场修改。<br />
+        「使用方案」即该终端当前的阈值口径：方案被在线终端占用时不可删除，需在此远程切换或到现场切换；离线终端不阻塞删除，重新上线时按最新配置下发。
+      </div>`;
+  }
+};
+
+function renderPC() {
+  const cur = PC_NAV.find(n => n.id === PC.view) || PC_NAV[0];
+  $('#pcNav').innerHTML = PC_NAV.map(n => `
+    <button class="${PC.view === n.id ? 'is-on' : ''}" data-action="pc-nav" data-view="${n.id}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${n.icon}</svg>
+      <span>${n.name}</span>
+    </button>`).join('') + `<div class="pc__navfoot">数据源：MES 主库<br />下发方式：实时（WebSocket）<br />权限：超级管理员</div>`;
+  $('#pcTitle').textContent = cur.name;
+  $('#pcSub').textContent = cur.sub;
+  $('#pcContent').innerHTML = PC_VIEWS[cur.id]();
+  bindPC();
+}
+
+function bindPC() {
+  const si = $('#pcStaffSearch');
+  if (si) si.addEventListener('input', e => {
+    S.staffQuery = e.target.value;
+    S.staffPage = 1;
+    renderPC();
+    const again = $('#pcStaffSearch');
+    if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  });
+  $$('#pcContent input[type=checkbox][data-role]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const role = S.roles.find(r => r.id === +cb.dataset.role);
+      if (!role) return;
+      if (cb.checked) { if (!role.perms.includes(cb.dataset.perm)) role.perms.push(cb.dataset.perm); }
+      else role.perms = role.perms.filter(p => p !== cb.dataset.perm);
+      const cnt = cb.closest('.role-card').querySelector('.role-card__count');
+      if (cnt) cnt.textContent = `${role.perms.length} / ${ALL_PERMS.length} 项权限`;
+      if (S.route === 'settings') renderSettings();
+      save();
+    });
+  });
+}
+
+function sopForm() {
+  sheet({
+    title: '上传 SOP 作业文件',
+    body: `<div class="field"><label>文件名</label>
+        <div class="input-wrap"><input id="sopName" placeholder="如：合股机穿线作业指导.pdf" /></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:6px">原型仅登记文件信息，不做真实上传；登记后可在「工序与 SOP」里绑定到具体工序。</div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="pc-save-sop">上传</button>`
+  });
+  setTimeout(() => { const el = $('#sopName'); if (el) el.focus(); }, 40);
+}
+
+function staffHTML(mode = 'station') {
+  const isPC = mode === 'pc';
+  const tabs = `
+    <div class="tabs">
+      <button class="${S.staffTab === 'list' ? 'is-on' : ''}" data-action="staff-tab" data-tab="list">员工列表</button>
+      <button class="${S.staffTab === 'role' ? 'is-on' : ''}" data-action="staff-tab" data-tab="role">角色列表</button>
+    </div>`;
+  if (S.staffTab === 'role') return tabs + rolesHTML(mode);
+
+  const q = S.staffQuery.toLowerCase();
+  const list = S.staff.filter(s => !q || s.name.includes(q) || s.acct.includes(q) || s.dept.includes(q));
+  const perPage = isPC ? 8 : 5;
+  const pages = Math.max(Math.ceil(list.length / perPage), 1);
+  if (S.staffPage > pages) S.staffPage = pages;
+  const view = list.slice((S.staffPage - 1) * perPage, S.staffPage * perPage);
+
+  const rows = view.length ? view.map((s, i) => `
+    <tr>
+      <td class="mono-cell">${(S.staffPage - 1) * perPage + i + 1}</td>
+      <td>${s.name}</td>
+      <td class="mono-cell">${s.acct}</td>
+      <td>${s.dept}</td>
+      <td>${s.role}</td>
+      <td class="mono-cell">${s.created}</td>
+      ${isPC ? `<td>
+        <button class="link" data-action="edit-staff" data-id="${s.id}">编辑</button>
+        <button class="link link--danger" data-action="del-staff" data-id="${s.id}">删除</button>
+      </td>` : ''}
+    </tr>`).join('') : `<tr><td colspan="${isPC ? 7 : 6}"><div class="empty">没有匹配的员工</div></td></tr>`;
+
+  const pagerBtns = Array.from({ length: pages }, (_, i) =>
+    `<button class="${S.staffPage === i + 1 ? 'is-on' : ''}" data-action="staff-page" data-page="${i + 1}">${i + 1}</button>`).join('');
+
+  return tabs + `
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4 4"/></svg>
+        <input id="${isPC ? 'pcStaffSearch' : 'staffSearch'}" placeholder="搜索姓名 / 账号 / 部门" value="${S.staffQuery}" />
+      </div>
+      <span style="flex:1"></span>
+      ${isPC ? `<button class="btn btn--primary" data-action="add-staff">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        新增员工
+      </button>` : `<span class="ro-hint">由 PC 端下发 · 工位机侧只读</span>`}
+    </div>
+    <table>
+      <thead><tr><th style="width:52px">序号</th><th ${isPC ? 'style="width:120px"' : ''}>姓名</th><th ${isPC ? 'style="width:130px"' : ''}>账号</th><th ${isPC ? 'style="width:170px"' : ''}>所属部门</th><th ${isPC ? 'style="width:140px"' : ''}>角色</th><th style="width:150px">创建时间</th>${isPC ? '<th style="width:110px">操作</th>' : ''}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="pager">
+      <span>显示第 ${(S.staffPage - 1) * perPage + 1} 到 ${Math.min(S.staffPage * perPage, list.length)} 条记录，总共 ${list.length} 条记录</span>
+      <div class="pager__btns">${pagerBtns}</div>
+    </div>`;
+}
+
+function rolesHTML(mode = 'station') {
+  const isPC = mode === 'pc';
+  const cards = S.roles.length ? S.roles.map(r => `
+    <div class="role-card">
+      <div class="role-card__top">
+        <span class="role-card__name">${r.name}</span>
+        <span class="role-card__acts">
+          <span class="role-card__count">${r.perms.length} / ${ALL_PERMS.length} 项权限</span>
+          ${isPC ? `<button class="link" data-action="rename-role" data-id="${r.id}">重命名</button>
+          <button class="link link--danger" data-action="del-role" data-id="${r.id}">删除</button>` : ''}
+        </span>
+      </div>
+      <div class="perms">
+        ${ALL_PERMS.map(p => `<label class="perm ${isPC ? '' : 'perm--ro'}"><input type="checkbox" ${r.perms.includes(p) ? 'checked' : ''} ${isPC ? `data-role="${r.id}" data-perm="${p}"` : 'disabled'} />${p}</label>`).join('')}
+      </div>
+    </div>`).join('') : `<div class="empty">暂无角色</div>`;
+
+  return `
+    <div class="toolbar">
+      <span style="font-size:12.5px;color:var(--dim)">共 <b style="color:var(--txt)">${S.roles.length}</b> 个角色 · ${isPC ? '勾选权限即时保存' : '权限由 PC 端统一下发'}</span>
+      <span style="flex:1"></span>
+      ${isPC ? `<button class="btn btn--primary" data-action="add-role">+ 新建角色</button>` : `<span class="ro-hint">只读</span>`}
+    </div>
+    ${cards}
+    <div style="font-size:11.5px;color:var(--dim-2);margin-top:10px">${isPC
+      ? '角色用于给员工授权：员工在「员工列表」里选择角色，角色决定其在工位机上可见的功能入口。被员工占用的角色不可删除。'
+      : '角色与权限由 PC 端后台统一维护，工位机侧仅作展示；如需调整请联系车间管理员。'}</div>`;
+}
+
+/* ---------------- 角色表单 ---------------- */
+function roleForm(id) {
+  const r = id ? S.roles.find(x => x.id === id) : null;
+  sheet({
+    title: r ? '重命名角色' : '新建角色',
+    body: `<div class="field"><label>角色名称</label>
+        <div class="input-wrap"><input id="roleName" maxlength="8" value="${r ? r.name : ''}" placeholder="如：物料员" /></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">
+        ${r ? '改名后，已使用该角色的员工会自动同步为新名称。' : '创建后请在角色卡片上勾选功能权限；未勾选任何权限时，该角色无法进入任何功能页。'}
+      </div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="save-role" data-id="${id || ''}">保存</button>`
+  });
+  setTimeout(() => { const el = $('#roleName'); if (el) { el.focus(); el.select(); } }, 40);
+}
+
+/* ---------------- 工序表单 ---------------- */
+function procForm(code) {
+  const p = code ? S.processes.find(x => x.code === code) : null;
+  const sopOpts = ['<option value="">不绑定</option>']
+    .concat(S.sops.map(s => `<option value="${s.name}" ${p && p.sop === s.name ? 'selected' : ''}>${s.name}</option>`))
+    .join('');
+  sheet({
+    title: p ? '编辑工序' : '新增工序',
+    body: `<div class="form-grid">
+        <div class="field"><label>工序编码</label>
+          <div class="input-wrap"><input id="pcCode" value="${p ? p.code : ''}" placeholder="如：合股-05" ${p ? 'readonly style="opacity:.6"' : ''} /></div>
+        </div>
+        <div class="field"><label>工序名称</label>
+          <div class="input-wrap"><input id="pcName" value="${p ? p.name : ''}" placeholder="如：倍捻合股" /></div>
+        </div>
+        <div class="field"><label>标准工时</label>
+          <div class="input-wrap"><input id="pcTime" value="${p ? p.time : ''}" placeholder="如：2.4 min/件" /></div>
+        </div>
+        <div class="field"><label>绑定 SOP</label>
+          <select class="sel" id="pcSop">${sopOpts}</select>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">绑定 SOP 后，操作工可在「SOP 指导」里直接播放该工序的作业文件；不同工序可绑定同一份 SOP。</div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="save-proc" data-code="${code || ''}">保存</button>`
+  });
+  setTimeout(() => { const el = p ? $('#pcName') : $('#pcCode'); if (el) el.focus(); }, 40);
+}
+
+/* ---------------- 告警方案（工位机只读 / PC 端可编辑） ---------------- */
+function schemeSheet(readonly = false) {
+  const rows = S.presets.map((p, i) => readonly
+    ? `<div class="pset__row">
+         <span class="pset__idx">${String.fromCharCode(65 + i)}</span>
+         <span class="pset__ro">${p.name}</span>
+         <span class="pset__ro pset__in--num">${fmt(p.threshold)}</span>
+         <span class="pset__unit">针</span>
+       </div>`
+    : `<div class="pset__row">
+         <span class="pset__idx">${String.fromCharCode(65 + i)}</span>
+         <input class="pset__in" id="psName_${p.id}" value="${p.name}" maxlength="8" placeholder="方案名" />
+         <input class="pset__in pset__in--num" id="psThr_${p.id}" type="number" inputmode="numeric" min="200" max="60000" step="100" value="${p.threshold}" />
+         <span class="pset__unit">针</span>
+       </div>`).join('');
+
+  sheet({
+    title: readonly ? '告警方案 · 阈值查看' : '告警方案设置', anno: readonly ? 'scheme' : '',
+    body: `<div style="font-size:12px;color:var(--dim);line-height:1.75;margin-bottom:14px">
+        ${readonly
+          ? `${S.presets.length} 组阈值由 PC 端「告警方案模板」统一下发，工位机侧仅可切换、不可改数。当前方案已高亮。`
+          : '每组方案对应一种底线规格，阈值＝该规格满梭芯可缝制的针数，计数达到阈值即触发「底线不足」告警。'}${readonly ? '' : '<br />取值范围 200 – 60,000 针；修改当前选中方案后，立即按新阈值重判当前计数。'}
+      </div>
+      <div class="pset">${rows}</div>`,
+    foot: readonly
+      ? `<span style="flex:1;font-size:11px;color:var(--dim-2)">如需调整，请在 PC 端后台维护</span>
+         <button class="btn" data-action="close-overlay">关闭</button>`
+      : `<button class="btn" data-action="reset-presets">恢复默认</button>
+         <button class="btn" data-action="add-preset">+ 新增方案</button>
+         <span style="flex:1"></span>
+         <button class="btn" data-action="close-overlay">取消</button>
+         <button class="btn btn--primary" data-action="save-presets">保存方案</button>`
+  });
+}
+
+/* 新增告警方案：名称 / 适用规格 / 阈值 */
+function presetForm() {
+  sheet({
+    title: '新增告警方案',
+    body: `<div class="form-grid">
+        <div class="field"><label>方案名</label>
+          <div class="input-wrap"><input id="npName" maxlength="8" placeholder="如：高弹包芯" /></div></div>
+        <div class="field"><label>适用规格</label>
+          <div class="input-wrap"><input id="npSpec" maxlength="12" placeholder="如：弹力包芯底线" /></div></div>
+        <div class="field wide"><label>告警阈值（针）</label>
+          <div class="input-wrap"><input id="npThr" type="number" inputmode="numeric" min="${THR_MIN}" max="${THR_MAX}" step="100" value="6000" /></div></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">
+        阈值＝该规格满梭芯可缝制的针数，取值 ${THR_MIN} – ${fmt(THR_MAX)} 针。新增后立即出现在工位机右栏，编号按顺序自动编排。
+      </div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="save-new-preset">新增方案</button>`
+  });
+  setTimeout(() => { const el = $('#npName'); if (el) el.focus(); }, 40);
+}
+
+/* 为某台在线终端远程下发方案：下发后原方案的占用即被释放 */
+function devSchemeSheet(code) {
+  const d = S.fleet.find(x => x.code === code);
+  if (!d) return;
+  const rows = S.presets.map((p, i) => {
+    const users = schemeUsers(p.id).filter(u => u.code !== code);
+    return `<label class="pset__row" style="cursor:pointer">
+      <span class="pset__idx">${String.fromCharCode(65 + i)}</span>
+      <span class="pset__ro">${p.name}${users.length ? ` <span style="color:var(--dim-2);font-size:10.5px">（${users.length} 台在用）</span>` : ''}</span>
+      <span class="pset__ro pset__in--num">${fmt(p.threshold)}</span>
+      <span style="text-align:center"><input type="radio" name="swPick" value="${p.id}" style="accent-color:#F0A63C" ${p.id === devScheme(d) ? 'checked' : ''} /></span>
+    </label>`;
+  }).join('');
+  sheet({
+    title: '切换终端方案 · ' + code,
+    body: `<div style="font-size:12px;color:var(--dim);line-height:1.75;margin-bottom:12px">
+        ${d.line}　当前使用「<strong style="color:var(--txt)">${schemeName(devScheme(d))}</strong>」。下发后该终端立即按新阈值判定，原方案的占用随之释放。
+      </div>
+      <div class="pset">${rows}</div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="save-dev-scheme" data-code="${code}">下发</button>`
+  });
+}
+
+/* ---------------- 重启终端 ---------------- */
+function rebootTerminal() {
+  const el = document.createElement('div');
+  el.className = 'reboot';
+  el.innerHTML = `<div class="reboot__box">
+      <div class="reboot__spin"></div>
+      <b>正在重启终端</b>
+      <span>断开 MES 连接 · 重新挂载工序与 SOP · 约 20 秒</span>
+    </div>`;
+  document.body.appendChild(el);
+  save();
+  setTimeout(() => location.reload(), 2400);
+}
+
+function bindStaff() {
+  const si = $('#staffSearch');
+  if (si) si.addEventListener('input', e => { S.staffQuery = e.target.value; renderSettings(); $('#staffSearch').focus(); });
+  $$('#settingsBody input[type=checkbox][data-role]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const role = S.roles.find(r => r.id === +cb.dataset.role);
+      if (cb.checked) { if (!role.perms.includes(cb.dataset.perm)) role.perms.push(cb.dataset.perm); }
+      else role.perms = role.perms.filter(p => p !== cb.dataset.perm);
+      const cnt = cb.closest('.role-card').querySelector('.role-card__count');
+      cnt.textContent = `${role.perms.length} / ${ALL_PERMS.length} 项权限`;
+      save();
+    });
+  });
+}
+
+function processHTML(mode = 'station') {
+  const isPC = mode === 'pc';
+  const rows = S.processes.length ? S.processes.map(p => `
+        <tr>
+          <td class="mono-cell">${p.code}</td>
+          <td>${p.name}${p.code === CTX.process ? ' <span class="tag tag--live">当前</span>' : ''}</td>
+          <td class="mono-cell">${p.time}</td>
+          <td style="color:${p.sop ? 'var(--dim)' : 'var(--dim-2)'}">${p.sop || '—'}</td>
+          <td><span class="tag ${p.bind ? 'tag--live' : ''}">${p.bind ? '已绑定' : '未绑定'}</span></td>
+          ${isPC ? `<td>
+            <button class="link" data-action="edit-proc" data-code="${p.code}">编辑</button>
+            <button class="link link--danger" data-action="del-proc" data-code="${p.code}">删除</button>
+          </td>` : ''}
+        </tr>`).join('') : `<tr><td colspan="${isPC ? 6 : 5}"><div class="empty">暂无工序</div></td></tr>`;
+
+  return `
+    <div class="toolbar">
+      <span style="font-size:12.5px;color:var(--dim)">当前工位：<b style="color:var(--txt)">${CTX.process}</b> · 由 PC 端工序管理下发</span>
+      <span style="flex:1"></span>
+      <button class="btn" data-action="sync-proc">同步工序</button>
+      ${isPC ? `<button class="btn btn--primary" data-action="add-proc">+ 新增工序</button>` : `<span class="ro-hint">只读</span>`}
+    </div>
+    <table>
+      <thead><tr><th style="width:104px">工序编码</th><th>工序名称</th><th style="width:112px">标准工时</th><th>绑定 SOP</th><th style="width:84px">状态</th>${isPC ? '<th style="width:104px">操作</th>' : ''}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function aboutHTML() {
+  return `
+    <div class="sect-title">基础信息</div>
+    <div class="kv" style="margin-bottom:20px">
+      <div>设备名称</div><div>工位一体机 WS-T10</div>
+      <div>设备编码</div><div>WS-A03-0117</div>
+      <div>安装位置</div><div>缝纫一车间 A 线 03 工位</div>
+      <div>固件版本</div><div>V2.4.1（2024-05-28）</div>
+      <div>IP 地址</div><div>192.168.10.117</div>
+      <div>子网掩码</div><div>255.255.255.0</div>
+      <div>默认网关</div><div>192.168.10.1</div>
+      <div>MAC 地址</div><div>00:1A:2B:3C:4D:5E</div>
+      <div>传感器状态</div><div style="color:var(--ok)">已连接 · 采样 12 Hz</div>
+    </div>
+    <div class="sect-title">网络参数设置</div>
+    <div class="form-grid" style="margin-bottom:18px">
+      <div class="field"><label>服务器地址</label><div class="input-wrap"><input id="netHost" value="10.20.0.31" /></div></div>
+      <div class="field"><label>端口</label><div class="input-wrap"><input id="netPort" value="8088" /></div></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn--primary" data-action="save-net">保存网络参数</button>
+      <button class="btn" data-action="restart">重启终端</button>
+      <span style="flex:1"></span>
+      <button class="btn btn--danger" data-action="reset-data">恢复初始数据</button>
+    </div>`;
+}
+
+/* ---------------- 个人资料 ---------------- */
+function renderProfile() {
+  const u = S.user;
+  $('#pfAvatar').textContent = u.name.slice(0, 1);
+  $('#pfNameTop').textContent = u.name;
+  $('#pfRoleTop').textContent = u.role + ' · ' + u.dept;
+  $('#pfName').value = u.name;
+  $('#pfAcct').value = u.acct;
+  $('#pfPhone').value = u.phone;
+  $('#pfEmail').value = u.email;
+  $('#pfOnboard').value = u.onboard;
+}
+
+/* ---------------- SOP ---------------- */
+function renderSop() {
+  const q = S.sopQuery.toLowerCase();
+  const list = S.sops.filter(s => !q || s.name.toLowerCase().includes(q));
+  const rows = list.length ? list.map((s, i) => `
+    <tr>
+      <td class="mono-cell">${i + 1}</td>
+      <td>${s.name}</td>
+      <td class="mono-cell">${s.date}</td>
+      <td class="mono-cell">${s.size}</td>
+      <td>
+        <button class="link" data-action="play-sop" data-id="${s.id}">播放</button>
+        <button class="link link--danger" data-action="del-sop" data-id="${s.id}">删除</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="5"><div class="empty">没有匹配的 SOP 文件</div></td></tr>`;
+  $('#sopTable').innerHTML = `<table>
+      <thead><tr><th style="width:52px">序号</th><th>文件名称</th><th>下载时间</th><th>文件大小</th><th style="width:110px">操作</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  const lb = $('#loopBtn');
+  lb.classList.toggle('is-on', S.loop);
+  lb.querySelector('span').textContent = S.loop ? '循环播放 已开启' : '循环播放 已关闭';
+}
+
+let playingId = null;
+
+function playSop(id) {
+  const s = S.sops.find(x => x.id === id);
+  if (!s) return;
+  playingId = id;
+  const root = $('#modalRoot');
+  root.innerHTML = `
+    <div class="mask" data-action="close-overlay"></div>
+    <div class="player">
+      <div class="player__stage">
+        <span class="player__badge">SOP · 循环播放 ${S.loop ? 'ON' : 'OFF'}</span>
+        <div class="stage-split">
+          <svg viewBox="0 0 300 250" fill="none" stroke="#5A6874" stroke-width="1.4">
+            <path d="M46 186h208" stroke="#39434D" stroke-width="7"/>
+            <path d="M46 196h208" stroke="#262E36" stroke-width="4"/>
+            <rect x="140" y="30" width="8" height="98" rx="3"/>
+            <rect x="108" y="146" width="26" height="7" rx="2" stroke="#4A565F"/>
+            <path d="M96 149h12" stroke="#39434D"/>
+            <circle cx="144" cy="132" r="4.5" stroke="#F0A63C"/>
+            <path d="M144 137v44" stroke="#F0A63C" stroke-dasharray="4 4"/>
+            <circle cx="144" cy="202" r="19" stroke="#F0A63C"/>
+            <ellipse cx="144" cy="202" rx="6.5" ry="19" stroke="#8A6A38"/>
+            <path d="M116 202h8" stroke="#3A4550"/>
+            <text x="158" y="60" fill="#71808C" font-size="10" stroke="none">机针</text>
+            <text x="86" y="166" fill="#71808C" font-size="10" stroke="none">压脚</text>
+            <text x="168" y="206" fill="#71808C" font-size="10" stroke="none">梭芯</text>
+            <text x="196" y="182" fill="#71808C" font-size="10" stroke="none">面料</text>
+            <g font-family="monospace" font-size="9" fill="#0E1216" stroke="none">
+              <circle cx="176" cy="128" r="8" fill="#F0A63C"/><text x="173.2" y="131.2">1</text>
+              <circle cx="176" cy="216" r="8" fill="#F0A63C"/><text x="173.2" y="219.2">2</text>
+              <circle cx="238" cy="206" r="8" fill="#F0A63C"/><text x="235.2" y="209.2">3</text>
+            </g>
+          </svg>
+          <ol class="steps">
+            <li><b>01</b><span>抬起压脚，切断面线，取出空梭芯</span></li>
+            <li><b>02</b><span>装入满梭芯，按图示方向引底线</span></li>
+            <li><b>03</b><span>试缝 3 针，点按「清零」开始新一卷</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="player__bar">
+        <button class="pley" data-action="noop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg></button>
+        <span class="player__name">${s.name}</span>
+        <div class="player__prog"><i></i></div>
+        <span class="mono" style="font-size:11px;color:var(--dim-2)">03 / 12</span>
+        <span class="loop-chip ${S.loop ? 'is-on' : ''}" data-action="toggle-loop">${S.loop ? '循环中' : '单次'}</span>
+        <button class="btn" style="height:30px" data-action="close-overlay">关闭</button>
+      </div>
+    </div>`;
+  root.classList.add('is-on');
+}
+
+/* ---------------- 缺料 / 异常 ---------------- */
+let lackPick = '底线';
+const LACK_ITEMS = ['底线', '面线', '梭芯', '纸管', '标签'];
+
+function openLack() {
+  lackPick = '底线';
+  sheet({
+    title: '缺料呼叫 · 呼叫车间主任', anno: 'lack',
+    body: `
+      <div class="ctx-grid">
+        <div class="ctx"><label>车间</label><b>${CTX.workshop}</b></div>
+        <div class="ctx"><label>产线</label><b>${CTX.line}</b></div>
+        <div class="ctx"><label>产品</label><b>${CTX.product}</b></div>
+        <div class="ctx"><label>工序</label><b>${CTX.process}</b></div>
+      </div>
+      <div class="field">
+        <label>缺料名称</label>
+        <div class="chips" id="lackChips">
+          ${LACK_ITEMS.map(n => `<button class="chip ${n === lackPick ? 'is-on' : ''}" data-action="pick-lack" data-name="${n}">${n}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px;margin-bottom:0">
+        <label>补充说明（选填）</label>
+        <textarea class="ta" id="lackNote" placeholder="例如：A 线 03 工位，底线剩余不足 1 卷，请尽快配送"></textarea>
+      </div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="send-lack">发送呼叫</button>`
+  });
+}
+
+function sendLack() {
+  const note = ($('#lackNote') && $('#lackNote').value.trim()) || '';
+  S.calls.unshift({
+    id: Date.now(), type: '缺料', title: `缺料呼叫 · ${lackPick}`,
+    detail: `${CTX.workshop} / ${CTX.line} / ${CTX.product} / ${CTX.process}${note ? ' · ' + note : ''}`,
+    time: now(), status: '已呼叫'
+  });
+  closeOverlay();
+  renderCalls();
+  save();
+  toast('已呼叫车间主任（移动通知终端）', true);
+  simulateHandle();
+}
+
+function openAbnormal() {
+  sheet({
+    title: '其它异常上报', anno: 'abnormal',
+    body: `
+      <div class="ctx-grid">
+        <div class="ctx"><label>车间</label><b>${CTX.workshop}</b></div>
+        <div class="ctx"><label>工位</label><b>${CTX.station}</b></div>
+      </div>
+      <div class="field">
+        <label>异常类型</label>
+        <div class="chips" id="abnChips">
+          ${['设备故障', '断针', '断线', '张力异常'].map((n, i) => `<button class="chip ${i === 0 ? 'is-on' : ''}" data-action="pick-abn" data-name="${n}">${n}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px;margin-bottom:0">
+        <label>异常描述</label>
+        <textarea class="ta" id="abnNote" placeholder="请描述现象，例如：机针处异响，线迹跳针"></textarea>
+      </div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="send-abn">提交上报</button>`
+  });
+}
+
+function sendAbn() {
+  const pick = ($('#abnChips .chip.is-on') || {}).dataset ? $('#abnChips .chip.is-on').dataset.name : '设备故障';
+  const note = ($('#abnNote') && $('#abnNote').value.trim()) || '无描述';
+  S.calls.unshift({
+    id: Date.now(), type: '异常', title: `其它异常 · ${pick}`,
+    detail: `${CTX.workshop} / ${CTX.station} · ${note}`, time: now(), status: '已呼叫'
+  });
+  closeOverlay();
+  renderCalls();
+  save();
+  toast('异常已上报设备科与车间主任', true);
+  simulateHandle();
+}
+
+function simulateHandle() {
+  setTimeout(() => {
+    const c = S.calls.find(x => x.status === '已呼叫');
+    if (c) {
+      c.status = '已处理';
+      renderCalls();
+      save();
+      toast('车间主任已处理，告警自动消除');
+      if (c.type === '底线告警' && S.alarm) { S.alarm = false; $('#alarm').classList.remove('is-on'); }
+    }
+  }, 26000);
+}
+
+function openCalls() {
+  const rows = S.calls.length ? S.calls.map(c => {
+    const cls = c.type === '缺料' ? 'lack' : (c.type === '底线告警' ? 'alarm' : 'err');
+    const stCls = c.status === '已处理' ? 'done' : 'wait';
+    return `<div class="call">
+      <span class="call__type call__type--${cls}">${c.type}</span>
+      <div class="call__main"><b>${c.title}</b><span>${c.detail} · ${c.time}</span></div>
+      <span class="call__st call__st--${stCls}">${c.status}</span>
+    </div>`;
+  }).join('') : `<div class="empty">本班暂无呼叫记录</div>`;
+  sheet({
+    title: '呼叫记录 · 本班', anno: 'calls',
+    body: rows,
+    foot: `<button class="btn" data-action="close-overlay">关闭</button>`
+  });
+}
+
+/* ---------------- 员工表单 ---------------- */
+function staffForm(id) {
+  const s = id ? S.staff.find(x => x.id === id) : { name: '', acct: '', dept: '缝纫一车间', role: '操作工' };
+  sheet({
+    title: id ? '编辑员工' : '新增员工',
+    body: `<div class="form-grid">
+        <div class="field"><label>姓名</label><div class="input-wrap"><input id="fName" value="${s.name}" placeholder="员工姓名" /></div></div>
+        <div class="field"><label>账号</label><div class="input-wrap"><input id="fAcct" value="${s.acct}" placeholder="登录账号" /></div></div>
+        <div class="field"><label>所属部门</label><div class="input-wrap"><input id="fDept" value="${s.dept}" /></div></div>
+        <div class="field"><label>角色</label>
+          <select class="sel" id="fRole">${(() => {
+            const names = S.roles.map(r => r.name);
+            if (s.role && !names.includes(s.role)) names.unshift(s.role);
+            return names.map(n => `<option ${n === s.role ? 'selected' : ''}>${n}</option>`).join('');
+          })()}</select>
+        </div>
+        ${id ? '' : `<div class="field wide"><label>初始密码</label><div class="input-wrap"><input id="fPwd" value="123456" /></div></div>`}
+      </div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="save-staff" data-id="${id || ''}">保存</button>`
+  });
+}
+
+/* ============================================================
+   设计标注（界面标注模式）
+   每页一份清单，编号从 1 起；t 为选择器，相对该页 scope 解析
+   h=元素名 d=设计意图 o=操作方法
+   ============================================================ */
+const ANNO = {
+  'st:login': {
+    name: '登录页',
+    items: [
+      { t: '.login__brand', h: '品牌与终端定位', d: '整屏不给任何后台入口，只做一件事：让人一眼确认这是车间工位机。', o: '只读，副标题注明「缝纫线 MES · 底线监测终端」。' },
+      { t: '#loginAcct', h: '账号', d: '账号由 PC 端「人员与角色」统一下发，现场不能自建，避免多人共用同一账号。', o: '输入工号或账号；勾选记住密码时自动预填，换人先退出登录。' },
+      { t: '#loginPwd', h: '密码', d: '与账号同源校验，连续错误锁定，防止工位机被随意登录。', o: '输入密码后回车或点登录；连续 5 次错误锁定 5 分钟。' },
+      { t: '.login__row', h: '记住密码', d: '车间是共用设备、交接班频繁，默认勾选可减少重复输入。', o: '取消勾选后，下次启动需重新输入密码。' },
+      { t: '.login__btn', h: '登录', d: '整宽大按钮，戴手套也点得中；键盘回车等效操作。', o: '校验通过进工作台，按角色加载权限与工位上下文。' }
+    ]
+  },
+  'st:home': {
+    name: '工作台（工位机主界面）',
+    items: [
+      { t: '.tb-left', h: '工位身份条', d: '车间·产线·工位与设备编码常驻顶部，出问题时照读编码即可追溯。', o: '只读；编码与 PC 端「设备与工位」台账一致。' },
+      { t: '[data-action="demo"]', h: '动线脚本', d: '讲解辅助、不是产品功能：自动跑 8 步，把换线 → 告警 → 取消的完整链路走一遍。默认隐藏，按 Shift + D 唤出。', o: '点一次开始，底部出现步骤条；随时点「结束」接管。' },
+      { t: '#ordersCard', h: '今日待完成', d: '只显示本工位关联工单，第一条高亮为正在做的那单，不在车间屏上做排产。', o: '只读；工单由 MES 按排产下发，点顶栏刷新拉取最新。' },
+      { t: '.stats', h: '三项关键指标', d: '告警值随方案切换实时变；清零次数是本班换底线的凭证；报工数已同步 MES。', o: '只读，由计数引擎与报工动作自动累加。' },
+      { t: '#counterValue', h: '底线计数', d: '1.5 米外可读的大字号，操作工抬头就知道还剩多少针。', o: '单击数字＝报工一件，与下方「报工」按钮同效。' },
+      { t: '.counter__track', h: '距阈值进度', d: '用进度条把「还剩多少」可视化，比纯数字更快判断要不要换线。', o: '只读；长度＝当前计数 ÷ 当前方案阈值。' },
+      { t: '.actions', h: '报工与清零', d: '两个动作分区明确：报工是高频正向操作；换底线必须清零，否则旧计数会继续触发告警。', o: '报工直接 +1；清零需二次确认，确认后计数归零、清零次数 +1。' },
+      { t: '#schemes', h: '告警方案', d: '现场只能切换、不能改数——改数入口在 PC 端，避免把阈值调大绕过告警。', o: '点卡片二次确认后切换，立即按新阈值重判当前计数，已超阈值则当场告警。' },
+      { t: '.schemes-head .mini-btn', h: '阈值查看', d: '只读面板，写明「由 PC 端下发」，让操作工知道改数的正确去处。', o: '点开可看各组阈值，面板内无编辑框。' },
+      { t: '.set-btn', h: '设置入口', d: '人员、工序、SOP、关于本机收进二级页，主界面只留必要动作。', o: '进入后按分页查看；人员与工序均为只读。' },
+      { t: '[data-action="sheet-lack"]', h: '缺料呼叫', d: '车间最高频异常，放在底部最左并用警示色，闭眼也能按位置找到。', o: '选缺料名称＋可选备注，发送后推送车间主任并生成呼叫记录。' },
+      { t: '[data-action="sheet-abnormal"]', h: '其它异常', d: '与缺料分开，避免所有异常都挤进缺料通道，便于后台分类统计。', o: '选异常类型＋说明后提交，同样进入呼叫记录。' },
+      { t: '[data-action="go-sop"]', h: 'SOP 指导', d: '换款或新员工上岗时现场自查，不用离岗去翻纸质工艺。', o: '进入 SOP 列表，点文件查看，支持循环播放。' },
+      { t: '[data-action="view-calls"]', h: '呼叫记录', d: '角标显示未处理条数，避免呼叫发出去没人跟进。', o: '点开看本班记录与处理状态，主任接单后状态自动更新。' }
+    ]
+  },
+  'st:settings:staff': {
+    name: '设置 · 人员管理（只读）',
+    items: [
+      { t: '.subhead', h: '页头与来源说明', d: '标题右侧写明设备编码与当前角色，副标题点明数据来源，避免现场以为是本机数据。', o: '左「返回」回工作台；右上账号随登录人变化。' },
+      { t: '#snav', h: '四个分页', d: '人员、工序、SOP、关于本机；前两项只读、后两项可操作，一眼看出权限边界。', o: '点击切换，当前项高亮；SOP 分页会跳到独立的 SOP 页。' },
+      { t: '#settingsBody .tabs', h: '员工 / 角色', d: '人（账号）与角色（权限集合）分开看，避免把两套概念混在一张表里。', o: '切换页签；角色页显示每个角色被哪些员工占用。' },
+      { t: '#settingsBody table', h: '人员表', d: '工位机不做增删改，防止现场随意加账号；维护入口统一收在 PC 端。', o: '只读浏览，可按姓名 / 账号 / 部门搜索。' }
+    ]
+  },
+  'st:settings:process': {
+    name: '设置 · 工序管理（只读）',
+    items: [
+      { t: '.subhead', h: '页头与来源说明', d: '工序与工时由 PC 端工艺维护，现场只看不改，杜绝随意加工序。', o: '左「返回」回工作台。' },
+      { t: '#snav', h: '四个分页', d: '同人员页一致的二级导航，位置固定，减少学习成本。', o: '点击切换分页。' },
+      { t: '#settingsBody table', h: '工序表', d: '显示工序编码、名称、标准工时与绑定的 SOP，让操作工知道自己在哪道工序。', o: '只读；当前工位所在工序已标注，不可删除。' }
+    ]
+  },
+  'st:settings:about': {
+    name: '设置 · 关于本机',
+    items: [
+      { t: '.subhead', h: '页头', d: '与其它分页同一套骨架，位置一致。', o: '左「返回」回工作台。' },
+      { t: '#settingsBody .kv', h: '基础信息', d: '设备编码、位置、固件、IP、传感器状态一屏看全，报修时按这几项说即可。', o: '只读。传感器状态为实时值。' },
+      { t: '#settingsBody .form-grid', h: '网络参数', d: '服务器地址与端口是本机唯一允许现场改的配置，断网时可现场切换。', o: '改完点「保存网络参数」，成功有提示。' },
+      { t: '[data-action="save-net"]', h: '保存网络参数', d: '不重启生效，避免现场改个 IP 还要等开机。', o: '点击保存，校验通过后写入并提示。' },
+      { t: '[data-action="reset-data"]', h: '恢复初始数据', d: '把计数、记录、自建方案恢复到初始状态，交接或复演前使用。', o: '二次确认后清空本地存档并刷新页面。' }
+    ]
+  },
+  'st:profile': {
+    name: '个人资料',
+    items: [
+      { t: '.subhead', h: '页头', d: '副标题写明「账号由 PC 端人员管理下发」，防止现场改成别人的账号。', o: '左「返回」回工作台。' },
+      { t: '.panel', h: '资料卡', d: '头像、姓名、角色、在岗状态集中在上半区，交接班核对身份用。', o: '只读展示区，不可点击。' },
+      { t: '#pfAcct', h: '账号（只读）', d: '账号是本机权限的根，锁定后不可改，改账号必须走 PC 端。', o: '输入框置灰，无法编辑。' },
+      { t: '[data-action="save-profile"]', h: '保存', d: '只允许改姓名、手机、邮箱这类联系信息，权限与角色不在此处。', o: '改完点保存，成功后顶栏姓名同步更新。' },
+      { t: '[data-action="logout"]', h: '退出登录', d: '放在保存旁边而非顶栏，是为了交接班时顺手换人。', o: '点击退回登录页，记住密码仍保留。' }
+    ]
+  },
+  'st:sop': {
+    name: 'SOP 指导文件',
+    items: [
+      { t: '#sopSearch', h: '文件搜索', d: '车间里按款号或工序名找文件，比翻列表快。', o: '输入关键字即时过滤，清空恢复全部。' },
+      { t: '#loopBtn', h: '循环播放', d: '工艺视频需要反复看，默认开启循环省得每次手动重播。', o: '点击切换开 / 关，按钮文案同步变化。' },
+      { t: '#sopTable', h: '文件列表', d: '只列与本工位工序绑定的文件，由 PC 端工序管理下发，支持离线缓存。', o: '点行内「查看」打开预览；断网时读本地缓存。' }
+    ]
+  },
+  alarm: {
+    name: '底线不足告警',
+    items: [
+      { t: '.alarm__title', h: '告警标题', d: '红色蒙板＋大字，第一时间抢占注意力；不用弹窗而用蒙板，是为了不被误关。', o: '只读。计数到阈值自动弹出并伴随蜂鸣。' },
+      { t: '.alarm__data', h: '三项现场数据', d: '当前计数、告警阈值、当前方案同时给出，方便判断是真到点还是方案选错。', o: '只读，随计数实时刷新。' },
+      { t: '.alarm__btn', h: '取消告警', d: '需要二次确认，防止手滑关掉后漏换底线；取消只静音本卷，不重置计数。', o: '点击后二次确认；确认后本卷不再重复弹，清零或切方案后重新武装。' },
+      { t: '.alarm__note', h: '计数不中断说明', d: '写明告警期间计数照常累加，避免工人误以为停机。', o: '只读说明文字。' }
+    ]
+  },
+  'ov:lack': {
+    name: '缺料呼叫 · 呼叫车间主任',
+    items: [
+      { t: '.ctx-grid', h: '工位上下文', d: '车间、产线、产品、工序自动带入，工人不用手打，减少送错料。', o: '只读，取自当前工位上下文。' },
+      { t: '#lackChips', h: '缺料名称', d: '常用物料做成标签，比下拉框在触摸屏上更好点。', o: '点选一个标签，选中态高亮；不选也能发送。' },
+      { t: '#lackNote', h: '补充说明', d: '选填，留给「剩多少、放哪」这类只有现场知道的信息。', o: '选填输入，可留空。' },
+      { t: '.sheet__foot', h: '发送 / 取消', d: '发送后立即生成呼叫记录并推送移动通知终端，不等后台确认。', o: '点「发送呼叫」，出现成功提示并自动跳到处理流程。' }
+    ]
+  },
+  'ov:abnormal': {
+    name: '其它异常上报',
+    items: [
+      { t: '.ctx-grid', h: '工位上下文', d: '车间与工位自动带入，异常单能定位到具体机台。', o: '只读。' },
+      { t: '#abnChips', h: '异常类型', d: '与缺料分开建类，后台可按类型统计停机原因。', o: '点选类型标签，选中态高亮。' },
+      { t: '.sheet__foot', h: '提交 / 取消', d: '提交即进入呼叫记录，与缺料共用一套跟进状态。', o: '点「提交上报」后关闭面板并生成记录。' }
+    ]
+  },
+  'ov:calls': {
+    name: '呼叫记录 · 本班',
+    items: [
+      { t: '.sheet__body', h: '记录列表', d: '只列本班，按时间倒序；状态由车间主任的处理动作驱动。', o: '只读浏览，可上下滚动。' },
+      { t: '.sheet__foot', h: '关闭', d: '单一出口，避免多层弹窗叠在一起。', o: '点「关闭」或右上叉号退出。' }
+    ]
+  },
+  'ov:scheme': {
+    name: '告警方案 · 阈值查看（只读）',
+    items: [
+      { t: '.sheet__body', h: '方案明细', d: '工位机侧只读：数值、范围说明都给出，但没有输入框，从界面层面堵住改数。', o: '只读浏览；如需改数请到 PC 端「告警方案模板」。' },
+      { t: '.sheet__foot', h: '关闭', d: '只留一个出口，且没有「保存」按钮，避免误以为在这里能改。', o: '点「关闭」返回工作台。' }
+    ]
+  },
+  'pc:overview': {
+    name: 'PC 端 · 概览',
+    items: [
+      { t: '.pc__nav', h: '五区导航', d: '按「看数 → 管人 → 管工艺 → 管规则 → 管设备」排，跟现场管理动作的顺序一致。', o: '点击切换，当前项高亮；导航底部注明数据源与下发方式。' },
+      { t: '.pc__head', h: '标题与下发状态', d: '右上「已同步」是两端同源的凭证：改完即时生效，不需要点发布。', o: '只读；切页时标题与副标题随之变化。' },
+      { t: '#pcContent .kpi-grid', h: '四张 KPI', d: '只放需要管理者立刻反应的四个数：在线台数、报工、告警次数、待处理呼叫。', o: '只读，随工位机动作实时刷新。' },
+      { t: '#pcContent .sect-title', h: '终端台账', d: '从设备维度看谁在线、各自在用哪个方案，是排障的第一入口。', o: '只读，逐台明细见「设备与工位」。' },
+      { t: '#pcContent table', h: '台账明细', d: '标「当前」的是你正看着的这台工位机，其余为同车间终端。', o: '只读浏览。' },
+      { t: '.pc__back', h: '返回工位机', d: '后台是叠加层，不切断当前操作，随时能切回现场视角对照。', o: '点击关闭后台，工位机状态保持原样。' }
+    ]
+  },
+  'pc:staff': {
+    name: 'PC 端 · 人员与角色',
+    items: [
+      { t: '.pc__nav', h: '五区导航', d: '人员与角色同页，因为「给人派角色」是同一个动作的两面。', o: '点击切换分区。' },
+      { t: '#pcContent .tabs', h: '员工 / 角色', d: '人（账号）与角色（权限集合）分页签，权限用勾选矩阵直接改。', o: '切换页签；角色页可新建、改名、删除角色。' },
+      { t: '#pcContent .toolbar', h: '搜索与新增', d: '搜索框在前、新增在后，符合「先找人再改」的实际顺序。', o: '输入关键字过滤；点「+ 新增员工」填表保存，账号即时可登录。' },
+      { t: '#pcContent table', h: '员工列表', d: '分页固定 8 条，操作列只给「编辑 / 删除」两个动作，不做花活。', o: '删除需二次确认；删除后该账号在工位机立即失效。' },
+      { t: '.pc__back', h: '返回工位机', d: '两端共用同一份状态，后台改动立即可在工位机验证。', o: '点击关闭后台。' }
+    ]
+  },
+  'pc:process': {
+    name: 'PC 端 · 工序与 SOP',
+    items: [
+      { t: '.pc__nav', h: '五区导航', d: '工序与 SOP 合成一页，因为 SOP 是工序的属性而不是独立资产。', o: '点击切换分区。' },
+      { t: '#pcContent .toolbar', h: '新增与上传', d: '工序与 SOP 分两个入口，避免在一个表单里塞两种对象。', o: '「+ 新增工序」填编码、名称、工时并绑定 SOP；「上传 SOP」单独登记文件。' },
+      { t: '#pcContent table', h: '工序列表', d: '显示 SOP 绑定关系，一眼看出哪道工序还没有作业指导。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
+      { t: '.pc__back', h: '返回工位机', d: '改完即可到工位机「设置 → 工序管理」核对结果。', o: '点击关闭后台。' }
+    ]
+  },
+  'pc:scheme': {
+    name: 'PC 端 · 告警方案模板',
+    items: [
+      { t: '.pc__nav', h: '五区导航', d: '方案单独一区，因为它是全车间共用的规则，不该混在某个工位里。', o: '点击切换分区。' },
+      { t: '#pcContent .toolbar', h: '四类动作', d: '恢复默认、编辑方案、新增方案并列；改数、加组、回滚都在同一屏完成。', o: '「编辑方案」批量改名称/规格/阈值；「+ 新增方案」加一组，上限 12 组。' },
+      { t: '#pcContent table', h: '方案表与占用列', d: '「在线终端占用」是删除的前置条件：有设备在用就不给删，不是弹个提示了事。', o: '被占用的行不显示删除按钮；要删须先让占用终端切换方案。' },
+      { t: '.pc__back', h: '返回工位机', d: '保存即下发，回工位机右栏可直接看到新方案。', o: '点击关闭后台。' }
+    ]
+  },
+  'pc:device': {
+    name: 'PC 端 · 设备与工位',
+    items: [
+      { t: '.pc__nav', h: '五区导航', d: '设备区管「谁在用哪个方案」，是方案占用的解除入口。', o: '点击切换分区。' },
+      { t: '#pcContent table', h: '终端台账 · 使用方案', d: '每台终端都记录当前方案；标「当前」的是正在使用的这台。', o: '对在线终端可点「切换」远程下发新方案，原方案占用随即释放。' },
+      { t: '.pc__back', h: '返回工位机', d: '远程切换后回工位机，右栏高亮会跟着变。', o: '点击关闭后台。' }
+    ]
+  }
+};
+
+let ANNO_ON = false, ANNO_KEY = '__';
+
+function annoKey() {
+  const doc = $('#doc');
+  if (doc && doc.classList.contains('is-on')) return null;
+  const root = $('#modalRoot');
+  if (root.classList.contains('is-on')) return root.dataset.anno ? 'ov:' + root.dataset.anno : null;
+  if ($('#alarm').classList.contains('is-on')) return 'alarm';
+  if (PC.open) return 'pc:' + PC.view;
+  if (S.route === 'settings') return 'st:settings:' + S.setTab;
+  return 'st:' + S.route;
+}
+
+function annoScope(key) {
+  if (key === 'alarm') return $('#alarm');
+  if (key.indexOf('ov:') === 0) return $('#modalRoot');
+  if (key.indexOf('pc:') === 0) return $('#pc');
+  return $('#view-' + key.split(':')[1]) || document.body;
+}
+
+function annoToggle(force) {
+  ANNO_ON = (force === undefined) ? !ANNO_ON : !!force;
+  document.body.classList.toggle('anno-on', ANNO_ON);
+  $('#annoToggle').classList.toggle('is-on', ANNO_ON);
+  if (!ANNO_ON) {
+    $('#annoLayer').innerHTML = '';
+    $('#annoList').innerHTML = '';
+    ANNO_KEY = '__';
+  }
+  fit();
+  if (ANNO_ON) { ANNO_KEY = '__'; paintAnno(); }
+}
+
+function annoBuild(key) {
+  const layer = $('#annoLayer'), list = $('#annoList');
+  layer.innerHTML = ''; list.innerHTML = '';
+  const cfg = key && ANNO[key];
+  if (!cfg) {
+    $('#annoPage').textContent = key ? '本页未标注' : '设计标注';
+    $('#annoCount').textContent = '';
+    $('#annoNum').textContent = '0';
+    list.innerHTML = '<div style="padding:14px 6px;font-size:11.5px;line-height:1.75;color:#6E7B87">'
+      + (key ? '该页面没有预设标注。' : '弹窗或说明文档打开时不显示标注，请先回到某个页面。')
+      + '</div>';
+    return;
+  }
+  $('#annoPage').textContent = cfg.name;
+  $('#annoCount').textContent = cfg.items.length + ' 点';
+  $('#annoNum').textContent = cfg.items.length;
+  layer.innerHTML = cfg.items.map((it, i) =>
+    '<div class="anno-badge" data-action="anno-focus" data-n="' + (i + 1) + '" style="display:none">' + (i + 1) + '</div>'
+    + '<div class="anno-ring" data-ring="' + (i + 1) + '" style="display:none"></div>'
+  ).join('');
+  list.innerHTML = cfg.items.map((it, i) =>
+    '<div class="anno-item" data-action="anno-focus" data-n="' + (i + 1) + '">'
+    + '<div class="anno-item__t"><i>' + (i + 1) + '</i><span>' + it.h + '</span></div>'
+    + '<div class="anno-item__k"><div><span>设计</span>' + it.d + '</div>'
+    + '<div class="o"><span>操作</span>' + it.o + '</div></div></div>'
+  ).join('');
+}
+
+function annoPlace() {
+  const cfg = ANNO_KEY && ANNO[ANNO_KEY];
+  if (!cfg) return;
+  const scope = annoScope(ANNO_KEY);
+  if (!scope) return;
+  cfg.items.forEach((it, i) => {
+    const n = i + 1;
+    const badge = $('#annoLayer .anno-badge[data-n="' + n + '"]');
+    const ring = $('#annoLayer .anno-ring[data-ring="' + n + '"]');
+    if (!badge || !ring) return;
+    const el = scope.querySelector(it.t);
+    if (!el) { badge.style.display = 'none'; ring.style.display = 'none'; return; }
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > window.innerHeight) {
+      badge.style.display = 'none'; ring.style.display = 'none'; return;
+    }
+    badge.style.display = 'grid';
+    ring.style.display = 'block';
+    const p = it.p || 'tl';
+    badge.style.left = ((p.charAt(1) === 'r') ? r.right : r.left) + 'px';
+    badge.style.top = ((p.charAt(0) === 'b') ? r.bottom : r.top) + 'px';
+    ring.style.left = r.left + 'px';
+    ring.style.top = r.top + 'px';
+    ring.style.width = r.width + 'px';
+    ring.style.height = r.height + 'px';
+  });
+}
+
+function annoFocus(n) {
+  $$('#annoLayer .anno-badge').forEach(b => b.classList.toggle('is-focus', +b.dataset.n === n));
+  $$('#annoLayer .anno-ring').forEach(r => r.classList.toggle('is-focus', +r.dataset.ring === n));
+  $$('#annoList .anno-item').forEach(it => {
+    const on = +it.dataset.n === n;
+    it.classList.toggle('is-focus', on);
+    if (on) it.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+
+function paintAnno() {
+  if (!ANNO_ON) return;
+  const key = annoKey();
+  if (key !== ANNO_KEY) { ANNO_KEY = key; annoBuild(key); annoFocus(0); }
+  annoPlace();
+}
+
+function annoPrintFill() {
+  if (!ANNO_ON) return;
+  const cfg = ANNO_KEY && ANNO[ANNO_KEY];
+  const box = $('#annoPrint');
+  if (!cfg) { box.innerHTML = '<h1>设计标注</h1><p class="ap-sub">当前页面没有预设标注。</p>'; return; }
+  box.innerHTML = '<h1>' + cfg.name + ' · 界面设计标注</h1>'
+    + '<p class="ap-sub">工位一体机 · 缝纫线 MES 交互原型 ｜ 共 ' + cfg.items.length + ' 个点位 ｜ 编号与界面上的蓝色圆点一一对应</p>'
+    + cfg.items.map((it, i) => '<div class="ap-i"><div class="ap-t"><b>' + (i + 1) + '</b>' + it.h + '</div>'
+      + '<div class="ap-k"><i>设计</i>　' + it.d + '<br /><i>操作</i>　' + it.o + '</div></div>').join('');
+}
+
+setInterval(() => { if (ANNO_ON) paintAnno(); }, 320);
+window.addEventListener('beforeprint', annoPrintFill);
+
+/* ---------------- 事件代理 ---------------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+
+  switch (a) {
+    case 'close-overlay': closeOverlay(); break;
+    case 'anno-toggle': annoToggle(); break;
+    case 'anno-focus': annoFocus(+el.dataset.n); break;
+    case 'noop': toast('该能力尚未接入，本期不在交付范围内', true); break;
+
+    case 'report': doReport(); break;
+
+    case 'ask-reset':
+      playBeep();
+      dialog({
+        title: '确认清零',
+        desc: `清零后底线计数归零，<strong>清零次数 +1</strong>，本卷计数记录上传 MES。<br />当前计数 <strong>${fmt(S.count)}</strong> 针。`,
+        ok: '确定清零',
+        onOk: () => {
+          S.count = 0;
+          S.resets += 1;
+          S.alarm = false;
+          muted = false;
+          $('#alarm').classList.remove('is-on');
+          renderStats(); paintCount(); save();
+          toast('已清零，本卷计数 ' + fmt(S.count) + ' 针已上传');
+        }
+      });
+      break;
+
+    case 'ask-dismiss':
+      dialog({
+        title: '确认取消告警',
+        desc: '取消后蒙板消失，<strong>计数器不中断</strong>，继续按针动作累加。请确认已更换底线或通知车间主任。',
+        ok: '取消告警',
+        tone: 'danger',
+        onOk: () => {
+          S.alarm = false;
+          muted = true;
+          $('#alarm').classList.remove('is-on');
+          toast('告警已取消，计数继续（本卷不再重复提醒）', true);
+          save();
+        }
+      });
+      break;
+
+    case 'ask-scheme': {
+      const p = S.presets.find(x => x.id === el.dataset.id);
+      if (!p || p.id === S.scheme) return;
+      dialog({
+        title: '确认切换方案',
+        desc: `切换为 <strong>${p.name}</strong> 方案，告警阈值由 <strong>${fmt(S.threshold)}</strong> 变为 <strong>${fmt(p.threshold)}</strong> 针。<br />当前计数 <strong>${fmt(S.count)}</strong> 针，切换后立即按新阈值判断。`,
+        ok: '切换',
+        onOk: () => {
+          S.scheme = p.id;
+          S.threshold = p.threshold;
+          S.alarm = false;
+          muted = false;
+          $('#alarm').classList.remove('is-on');
+          /* 现场切换即改变本机占用，走 refreshAdmin 让 PC 端的占用情况同步刷新 */
+          refreshAdmin(); save();
+          toast('已切换：' + p.name + ' · ' + fmt(p.threshold) + ' 针，原方案占用已释放');
+          if (S.count >= S.threshold) triggerAlarm();
+        }
+      });
+      break;
+    }
+
+    case 'profile': showRoute('profile'); break;
+    case 'logout':
+      dialog({ title: '退出登录', desc: '退出后本机计数仍会保留，重新登录后可继续。', ok: '退出', tone: 'danger', onOk: doLogout });
+      break;
+    case 'back-home': showRoute('home'); break;
+    case 'go-settings': S.setTab = 'staff'; showRoute('settings'); break;
+
+    /* ---------- PC 端 ---------- */
+    case 'open-pc': openPC('overview'); break;
+    case 'close-pc': closePC(); break;
+    case 'pc-nav': PC.view = el.dataset.view; renderPC(); break;
+    case 'pc-add-sop': sopForm(); break;
+    case 'pc-save-sop': {
+      const name = ($('#sopName').value || '').trim();
+      if (!name) { toast('请输入文件名', true); $('#sopName').focus(); return; }
+      S.sops.unshift({ id: Date.now(), name, date: stamp(demoNow(), true), size: '—' });
+      closeOverlay(); refreshAdmin(); save();
+      toast('已登记 SOP：' + name);
+      break;
+    }
+    case 'pc-del-sop': {
+      const id = +el.dataset.id;
+      const s = S.sops.find(x => x.id === id);
+      const used = S.processes.filter(p => p.sop === s.name);
+      if (used.length) { toast('「' + s.name + '」已被 ' + used.length + ' 个工序引用，请先解除绑定', true); break; }
+      dialog({
+        title: '删除 SOP', desc: `确认删除 <strong>${s.name}</strong>？删除后工位机将无法再播放该文件。`,
+        ok: '删除', tone: 'danger',
+        onOk: () => { S.sops = S.sops.filter(x => x.id !== id); refreshAdmin(); save(); toast('已删除 ' + s.name, true); }
+      });
+      break;
+    }
+    case 'go-sop': S.sopQuery = ''; $('#sopSearch').value = ''; showRoute('sop'); break;
+    case 'refresh': toast('MES 数据已同步 · ' + now()); renderOrders(); break;
+
+    case 'save-profile': {
+      S.user.name = $('#pfName').value.trim() || S.user.name;
+      S.user.phone = $('#pfPhone').value.trim();
+      S.user.email = $('#pfEmail').value.trim();
+      $('#tbName').textContent = S.user.name;
+      $('#tbAvatar').textContent = S.user.name.slice(0, 1);
+      renderProfile(); save();
+      toast('个人资料已保存');
+      break;
+    }
+
+    case 'staff-tab': S.staffTab = el.dataset.tab; S.staffPage = 1; refreshAdmin(); break;
+    case 'staff-page': S.staffPage = +el.dataset.page; refreshAdmin(); break;
+    case 'add-staff': staffForm(); break;
+    case 'edit-staff': staffForm(+el.dataset.id); break;
+    case 'del-staff': {
+      const id = +el.dataset.id;
+      const s = S.staff.find(x => x.id === id);
+      dialog({
+        title: '删除员工', desc: `确认删除 <strong>${s.name}</strong>（${s.acct}）？该账号将无法登录工位机。`, ok: '删除', tone: 'danger',
+        onOk: () => { S.staff = S.staff.filter(x => x.id !== id); refreshAdmin(); save(); toast('已删除 ' + s.name, true); }
+      });
+      break;
+    }
+    case 'save-staff': {
+      const id = el.dataset.id ? +el.dataset.id : null;
+      const name = $('#fName').value.trim();
+      const acct = $('#fAcct').value.trim();
+      if (!name || !acct) { toast('姓名与账号不能为空', true); break; }
+      if (id) {
+        const s = S.staff.find(x => x.id === id);
+        s.name = name; s.acct = acct; s.dept = $('#fDept').value.trim(); s.role = $('#fRole').value;
+      } else {
+        S.staff.push({ id: Date.now(), name, acct, dept: $('#fDept').value.trim(), role: $('#fRole').value, created: stamp(demoNow()) });
+      }
+      closeOverlay(); refreshAdmin(); save(); toast(id ? '员工信息已更新' : '已新增员工 ' + name);
+      break;
+    }
+
+    /* ---------- 角色管理 ---------- */
+    case 'add-role': roleForm(); break;
+    case 'rename-role': roleForm(+el.dataset.id); break;
+    case 'save-role': {
+      const id = el.dataset.id ? +el.dataset.id : null;
+      const name = ($('#roleName').value || '').trim();
+      if (!name) { toast('请输入角色名称', true); $('#roleName').focus(); return; }
+      if (S.roles.some(r => r.name === name && r.id !== id)) { toast('角色「' + name + '」已存在', true); return; }
+      if (id) {
+        const r = S.roles.find(x => x.id === id);
+        const old = r.name;
+        r.name = name;
+        S.staff.forEach(s => { if (s.role === old) s.role = name; });
+        if (S.user.role === old) S.user.role = name;
+        toast('角色已重命名为「' + name + '」');
+      } else {
+        S.roles.push({ id: Date.now(), name, perms: [] });
+        toast('已新建角色「' + name + '」，请勾选其权限');
+      }
+      closeOverlay(); refreshAdmin(); save();
+      break;
+    }
+    case 'del-role': {
+      const id = +el.dataset.id;
+      const r = S.roles.find(x => x.id === id);
+      const used = S.staff.filter(s => s.role === r.name).length;
+      if (used) { toast('「' + r.name + '」仍被 ' + used + ' 名员工使用，请先调整其角色', true); break; }
+      dialog({
+        title: '删除角色',
+        desc: `确认删除角色 <strong>${r.name}</strong>？该角色下的 ${r.perms.length} 项权限配置将一并移除，且不可恢复。`,
+        ok: '删除', tone: 'danger',
+        onOk: () => { S.roles = S.roles.filter(x => x.id !== id); refreshAdmin(); save(); toast('已删除角色 ' + r.name, true); }
+      });
+      break;
+    }
+
+    /* ---------- 工序管理 ---------- */
+    case 'add-proc': procForm(); break;
+    case 'edit-proc': procForm(el.dataset.code); break;
+    case 'save-proc': {
+      const old = el.dataset.code;
+      const code = (old || ($('#pcCode').value || '').trim());
+      const name = ($('#pcName').value || '').trim();
+      const time = ($('#pcTime').value || '').trim();
+      const sop = $('#pcSop').value;
+      if (!code || !name) { toast('工序编码与名称不能为空', true); return; }
+      if (!old && S.processes.some(p => p.code === code)) { toast('工序编码「' + code + '」已存在', true); return; }
+      const data = { code, name, time: time || '—', sop, bind: !!sop };
+      if (old) Object.assign(S.processes.find(p => p.code === old), data);
+      else S.processes.push(data);
+      closeOverlay(); refreshAdmin(); save();
+      toast(old ? '工序已更新 · ' + name : '已新增工序 ' + name);
+      break;
+    }
+    case 'del-proc': {
+      const code = el.dataset.code;
+      const p = S.processes.find(x => x.code === code);
+      if (code === CTX.process) { toast('「' + code + '」是当前工位绑定工序，不能删除', true); break; }
+      dialog({
+        title: '删除工序',
+        desc: `确认删除 <strong>${p.name}</strong>（${code}）？该工序的 SOP 绑定关系将一并解除。`,
+        ok: '删除', tone: 'danger',
+        onOk: () => { S.processes = S.processes.filter(x => x.code !== code); refreshAdmin(); save(); toast('已删除工序 ' + code, true); }
+      });
+      break;
+    }
+    case 'sync-proc':
+      toast('已从 MES 同步 ' + S.processes.length + ' 条工序 · ' + now());
+      break;
+
+    /* ---------- 告警方案设置 ---------- */
+    case 'scheme-setting': schemeSheet(!PC.open); break;
+    case 'save-presets': {
+      const next = [];
+      const seen = new Set();
+      for (const p of S.presets) {
+        const name = ($('#psName_' + p.id).value || '').trim();
+        const thr = parseInt($('#psThr_' + p.id).value, 10);
+        if (!name) { toast('方案名不能为空', true); $('#psName_' + p.id).focus(); return; }
+        if (seen.has(name)) { toast('方案名「' + name + '」重复', true); $('#psName_' + p.id).focus(); return; }
+        seen.add(name);
+        if (!Number.isFinite(thr) || thr < THR_MIN || thr > THR_MAX) {
+          toast(`阈值需在 ${THR_MIN} – ${fmt(THR_MAX)} 针之间`, true); $('#psThr_' + p.id).focus(); return;
+        }
+        next.push({ id: p.id, spec: p.spec || '—', name, threshold: thr });
+      }
+      const before = S.threshold;
+      S.presets = next;
+      const cur = S.presets.find(p => p.id === S.scheme) || S.presets[0];
+      S.threshold = cur.threshold;
+      closeOverlay(); refreshAdmin(); save();
+      toast('方案已保存 · 当前「' + cur.name + '」阈值 ' + fmt(cur.threshold) + ' 针');
+      if (before !== cur.threshold && S.count >= S.threshold && !S.alarm && !muted) setTimeout(triggerAlarm, 260);
+      break;
+    }
+    case 'add-preset': presetForm(); break;
+    case 'save-new-preset': {
+      const name = ($('#npName').value || '').trim();
+      const spec = ($('#npSpec').value || '').trim() || '—';
+      const thr = parseInt($('#npThr').value, 10);
+      if (!name) { toast('请填写方案名', true); $('#npName').focus(); return; }
+      if (S.presets.some(p => p.name === name)) { toast('方案名「' + name + '」已存在', true); $('#npName').focus(); return; }
+      if (S.presets.length >= 12) { toast('方案最多 12 组，已到上限', true); return; }
+      if (!Number.isFinite(thr) || thr < THR_MIN || thr > THR_MAX) {
+        toast(`阈值需在 ${THR_MIN} – ${fmt(THR_MAX)} 针之间`, true); $('#npThr').focus(); return;
+      }
+      S.presets.push({ id: 'p' + Date.now().toString(36), name, spec, threshold: thr });
+      closeOverlay(); refreshAdmin(); save();
+      toast('已新增方案「' + name + '」· ' + fmt(thr) + ' 针，已下发工位机');
+      break;
+    }
+    case 'del-preset': {
+      const p = S.presets.find(x => x.id === el.dataset.id);
+      if (!p) return;
+      if (S.presets.length <= 1) { toast('仅剩一组方案，不能再删', true); return; }
+      /* 只要还有在线终端在用这个方案，删除就必须失败——不是提示，是硬拦 */
+      const users = schemeUsers(p.id);
+      if (users.length) {
+        toast('「' + p.name + '」正被 ' + users.map(u => u.code).join('、') + ' 使用，需等这些终端切到其它方案后才能删除', true);
+        return;
+      }
+      dialog({
+        title: '删除告警方案',
+        desc: `确认删除「<strong>${p.name}</strong>」（${fmt(p.threshold)} 针）？当前无终端占用，删除后工位机右栏的该方案入口同步消失，历史计数记录不受影响。`,
+        ok: '删除', tone: 'danger',
+        onOk: () => {
+          S.presets = S.presets.filter(x => x.id !== p.id);
+          /* 离线终端可能还挂着这个方案：清空指向，等它上线时按最新配置重新下发 */
+          S.fleet.forEach(d => { if (!d.cur && d.scheme === p.id) d.scheme = null; });
+          refreshAdmin(); save();
+          toast('已删除方案「' + p.name + '」');
+        }
+      });
+      break;
+    }
+    case 'dev-scheme': {
+      const d = S.fleet.find(x => x.code === el.dataset.code);
+      if (!d || !online(d)) { toast('该终端不在线，无法下发', true); return; }
+      devSchemeSheet(d.code);
+      break;
+    }
+    case 'save-dev-scheme': {
+      const d = S.fleet.find(x => x.code === el.dataset.code);
+      const picked = document.querySelector('#modalRoot input[name=swPick]:checked');
+      if (!d || !picked) { toast('请选择要下发的方案', true); return; }
+      const p = S.presets.find(x => x.id === picked.value);
+      if (!p) return;
+      d.scheme = p.id;
+      closeOverlay(); refreshAdmin(); save();
+      toast(d.code + ' 已切换到「' + p.name + '」· ' + fmt(p.threshold) + ' 针，原方案占用已释放');
+      break;
+    }
+    case 'reset-presets':
+      dialog({
+        title: '恢复默认方案',
+        desc: `将恢复为出厂的五组方案（9,000 / 6,000 / 8,000 / 5,000 / 7,500 针），<strong>新增的方案会被移除</strong>；当前选中方案保持不变，若它属于自建方案则回到第一组，指向被移除方案的终端也会回到第一组。`,
+        ok: '恢复默认',
+        onOk: () => {
+          S.presets = DEFAULT_PRESETS.map(p => ({ ...p }));
+          const cur = S.presets.find(p => p.id === S.scheme) || S.presets[0];
+          S.scheme = cur.id;
+          S.threshold = cur.threshold;
+          /* 指向已消失方案（自建方案）的终端，统一回到第一组 */
+          S.fleet.forEach(d => { if (!d.cur && !presetOf(d.scheme)) d.scheme = S.presets[0].id; });
+          refreshAdmin(); save();
+          setTimeout(() => schemeSheet(!PC.open), 80);
+          toast('已恢复默认方案');
+        }
+      });
+      break;
+
+    /* ---------- 终端 ---------- */
+    case 'restart':
+      dialog({
+        title: '重启终端',
+        desc: '终端将断开 MES 连接并重启，约 20 秒后恢复。当前底线计数与员工数据已保存，不会丢失。',
+        ok: '立即重启', tone: 'danger',
+        onOk: rebootTerminal
+      });
+      break;
+
+    case 'save-net': toast('网络参数已保存，将在 3 秒后重连 MES'); break;
+    case 'reset-data':
+      dialog({
+        title: '恢复初始数据', desc: '将清空本机计数、员工、呼叫记录，恢复到初始状态。', ok: '重置', tone: 'danger',
+        onOk: () => { localStorage.removeItem(STORE_KEY); location.reload(); }
+      });
+      break;
+
+    case 'toggle-loop': {
+      S.loop = !S.loop;
+      renderSop();
+      if ($('#modalRoot .player')) playSop(playingId || S.sops[0].id);
+      break;
+    }
+    case 'play-sop': playSop(+el.dataset.id); break;
+    case 'del-sop': {
+      const id = +el.dataset.id; const s = S.sops.find(x => x.id === id);
+      dialog({ title: '删除 SOP', desc: `确认删除 <strong>${s.name}</strong>？`, ok: '删除', tone: 'danger',
+        onOk: () => { S.sops = S.sops.filter(x => x.id !== id); renderSop(); save(); toast('已删除', true); } });
+      break;
+    }
+
+    case 'sheet-lack': openLack(); break;
+    case 'sheet-abnormal': openAbnormal(); break;
+    case 'view-calls': openCalls(); break;
+    case 'pick-lack':
+      lackPick = el.dataset.name;
+      $$('#lackChips .chip').forEach(c => c.classList.toggle('is-on', c.dataset.name === lackPick));
+      break;
+    case 'pick-abn':
+      $$('#abnChips .chip').forEach(c => c.classList.toggle('is-on', c === el));
+      break;
+    case 'send-lack': sendLack(); break;
+    case 'send-abn': sendAbn(); break;
+
+    case 'demo': startDemo(); break;
+    case 'demo-stop': stopDemo(); break;
+    case 'boost-pop': toggleBoostPop(); break;
+    case 'set-boost': setBoost(+el.dataset.v); toggleBoostPop(false); break;
+
+    case 'open-doc': $('#doc').classList.add('is-on'); document.body.classList.add('doc-open'); break;
+    case 'close-doc': $('#doc').classList.remove('is-on'); document.body.classList.remove('doc-open'); break;
+    case 'print-doc': window.print(); break;
+  }
+  // 页面 / 视图切换后立即重算标注，避免等待下一次轮询出现旧编号
+  if (ANNO_ON) paintAnno();
+});
+
+$$('#snav button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.set === 'sop') { S.sopQuery = ''; $('#sopSearch').value = ''; showRoute('sop'); return; }
+  S.setTab = b.dataset.set; renderSettings();
+}));
+
+$('#sopSearch').addEventListener('input', e => { S.sopQuery = e.target.value; renderSop(); $('#sopSearch').focus(); });
+
+function doReport() {
+  if (!S.logged) return;
+  S.reports += 1;
+  const o = S.orders.find(x => x.done < x.qty) || S.orders[0];
+  o.done = Math.min(o.done + 1, o.qty);
+  renderStats(); renderOrders();
+  $('#counterValue').classList.add('is-live');
+  setTimeout(() => $('#counterValue').classList.remove('is-live'), 220);
+  playBeep();
+  toast('已报工 1 件 · 报工量 ' + fmt(S.reports));
+  save();
+}
+
+function playBeep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.value = 880;
+    g.gain.value = 0.02;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.05);
+  } catch (e) {}
+}
+
+/* ---------------- 演示模式 ---------------- */
+let demoRun = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function demoStep(i, txt) {
+  $('#demoBar').classList.add('is-on');
+  $('#demoIdx').textContent = pad(i) + '/08';
+  $('#demoTxt').textContent = txt;
+}
+
+async function startDemo() {
+  if ($('#demoBtn').classList.contains('is-on')) { stopDemo(); return; }
+  const run = ++demoRun;
+  const alive = () => run === demoRun;
+  $('#demoBtn').classList.add('is-on');
+  $('#demoBtn').querySelector('span').textContent = '运行中';
+  try {
+    demoStep(1, '登录工位机 · 账号 chenzq');
+    S.logged = true; showRoute('home'); startTicker();
+    await sleep(1100); if (!alive()) return;
+
+    demoStep(2, 'MES 下发今日工单 · 4 张待完成');
+    $('#ordersCard').classList.add('hl');
+    await sleep(1500); if (!alive()) return;
+    $('#ordersCard').classList.remove('hl');
+
+    demoStep(3, '底线计数随针动作累加 · 加速计数');
+    speed = 8; S.count = Math.max(S.threshold - 36, S.count); muted = false;
+    renderStats(); paintCount();
+    await sleep(1600); if (!alive()) return;
+
+    demoStep(4, '计数达阈值 · 触发「底线不足」告警');
+    triggerAlarm();
+    await sleep(2500); if (!alive()) return;
+
+    demoStep(5, '取消告警 · 计数器不中断');
+    S.alarm = false; muted = true; speed = 1;
+    $('#alarm').classList.remove('is-on');
+    toast('告警已取消，计数继续', true);
+    await sleep(1300); if (!alive()) return;
+
+    demoStep(6, '点按计数 = 报工一件 · 进度回写 MES');
+    doReport(); doReport();
+    await sleep(1500); if (!alive()) return;
+
+    demoStep(7, '缺料呼叫 · 车间 / 产线 / 产品 / 工序 / 缺料名称');
+    openLack();
+    await sleep(1700); if (!alive()) return;
+    lackPick = '梭芯';
+    $$('#lackChips .chip').forEach(c => c.classList.toggle('is-on', c.dataset.name === '梭芯'));
+    await sleep(600); if (!alive()) return;
+    sendLack();
+    await sleep(1400); if (!alive()) return;
+
+    demoStep(8, '车间主任已接收 · 移动通知终端回执「已处理」');
+    const c = S.calls.find(x => x.status === '已呼叫');
+    if (c) { c.status = '已处理'; renderCalls(); save(); }
+    toast('车间主任已处理，告警自动消除');
+    await sleep(1800); if (!alive()) return;
+    stopDemo();
+    toast('脚本结束 · 可自由操作');
+  } catch (err) {
+    stopDemo();
+  }
+}
+
+function stopDemo() {
+  demoRun++;
+  speed = 1;
+  $('#demoBtn').classList.remove('is-on');
+  $('#demoBtn').querySelector('span').textContent = '动线脚本';
+  $('#demoBar').classList.remove('is-on');
+  closeOverlay();
+}
+
+/* ---------------- 时钟 & 缩放 ---------------- */
+function tickClock() {
+  const d = demoNow();
+  const wk = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+  $('#clock').textContent = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 周${wk} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function fit() {
+  const d = $('#device');
+  const st = $('#stage');
+  const w = d.offsetWidth, h = d.offsetHeight;
+  const rail = document.body.classList.contains('anno-on') ? 332 : 0;
+  const availW = st.clientWidth - rail - 24;
+  const availH = st.clientHeight - 24;
+  const s = Math.min(availW / w, availH / h, 1);
+  d.style.transform = `scale(${s})`;
+}
+
+window.addEventListener('resize', () => { fit(); if (ANNO_ON) paintAnno(); });
+
+/* 讲解辅助：Shift + D 唤出 / 收起顶部动线脚本按钮 */
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t && t.matches && t.matches('input,textarea')) return;
+  if (e.shiftKey && (e.key === 'D' || e.key === 'd') && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    const on = document.body.classList.toggle('tools-on');
+    toast(on ? '讲解辅助已唤出 · Shift + D 收起' : '讲解辅助已收起');
+  }
+});
+setInterval(tickClock, 1000);
+tickClock();
+fit();
+
+renderSchemes();
+renderStats();
+paintCount();
+renderCalls();
+startTicker();
+
+/* 直达工作台：?auto=1 或 #home（供演示 / 截图使用） */
+if (/[?&]auto=1/.test(location.search) || location.hash === '#home') {
+  S.logged = true;
+  showRoute('home');
+}
+
+/* 设计标注默认开启，左下角按钮可随时关闭 */
+annoToggle(true);
+</script>
+</body>
+</html>
