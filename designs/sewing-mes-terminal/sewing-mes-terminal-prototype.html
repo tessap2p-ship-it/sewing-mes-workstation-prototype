@@ -1105,7 +1105,7 @@
           <tr><td>告警方案切换</td><td><span class="tagx">工位机</span></td><td>P0</td>
             <td>右栏多组预设滚动切换，按钮上「数字＝阈值、中文＝方案名」；切换需二次确认并即时重判当前计数。现场<strong>只能切换、不能改数</strong></td><td>工作台 · 右栏</td></tr>
           <tr><td>告警方案模板</td><td><span class="tagx">PC 端</span></td><td>P0</td>
-            <td>名称、适用规格与阈值可编辑（200–60,000 针整数校验），支持新增（≤12 组）与删除；<strong>方案被在线终端占用时禁止删除</strong>，须先让终端切换，离线终端不阻塞；保存后即时下发</td><td>告警方案模板</td></tr>
+            <td>名称、适用规格与阈值可编辑（200–60,000 针整数校验），支持新增（≤12 组）与删除；<strong>可与工序绑定（选填，一份方案绑多道工序）</strong>，与工序表单内选方案是同一份关系。<strong>被在线终端或工序占用时禁止删除</strong>，须先解绑或让终端切换，离线终端不阻塞；保存后即时下发</td><td>告警方案模板</td></tr>
 
           <tr><td rowspan="3">呼叫</td><td>缺料呼叫</td><td><span class="tagx">工位机</span></td><td>P0</td>
             <td>预置缺料名称点选，携带车间、产线、产品、工序、缺料名称五要素推送车间主任，免去现场描述成本</td><td>底栏 · 缺料</td></tr>
@@ -1269,7 +1269,7 @@
         </ul>
 
         <h3>4.10 设置 · 工序管理 / 关于本机</h3>
-        <p>工序管理只读展示当前工位绑定的工序、标准工时、绑定 SOP 与绑定状态（含「当前」标记），提供「同步工序」拉取动作，<strong>不可在工位机增删改</strong>；关于本机展示设备编码、固件、IP、掩码、网关、MAC 与传感器状态，服务器地址与端口可现场修改（实施需要），并可重启终端或恢复初始数据。</p>
+        <p>工序管理只读展示当前工位绑定的工序、标准工时、绑定 SOP、绑定的告警方案（方案名＋阈值）与绑定状态（含「当前」标记），让操作工知道这道工序用的是哪套阈值口径；提供「同步工序」拉取动作，<strong>不可在工位机增删改</strong>；关于本机展示设备编码、固件、IP、掩码、网关、MAC 与传感器状态，服务器地址与端口可现场修改（实施需要），并可重启终端或恢复初始数据。</p>
 
         <h3>4.11 SOP 列表与播放</h3>
         <p>页首置顶「当前工序的绑定作业文件」卡片：已绑定则显示文件名并提供「优先播放」，未绑定则明确写出「选填，不影响本道工序正常生产」——工位与 SOP 是绑定关系，但绑定不是必填项。下方列表按文件名称搜索，含全部已下发文件（含未绑定工序的），列下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成：既可在工序表单里选 SOP，也可在上传弹层里勾选要关联的工序（多选、会替换原绑定），两种方式选填、写入同一份绑定关系。PC 端 SOP 文件库操作列提供「预览」，反向查看该 SOP 关联了哪些工序（编码 / 名称 / 标准工时 / 是否当前工位），只读；未绑定时明确写出「选填，不影响文件登记与播放」。</p>
@@ -1284,7 +1284,7 @@
           <tr><td>概览</td><td>在线工位数、本班报工、本班底线告警、待处理呼叫四项指标；工位机终端台账（编码 / 工位 / IP / 固件 / 状态）；最近呼叫列表。</td></tr>
           <tr><td>人员与角色</td><td>员工增删改查 + 搜索分页；角色的新建 / 重命名 / 删除与 8 项权限勾选。被员工占用的角色禁止删除，改名后已用该角色的员工自动同步。</td></tr>
           <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP（绑定为选填，工序可不挂作业文件）；上传 SOP 时可勾选关联工序（多选、替换原绑定，亦可不勾）；SOP 文件库可「预览」反向查看其关联工序。被工序引用的 SOP 禁止删除；当前工位绑定工序受保护，不可删除。</td></tr>
-          <tr><td>告警方案模板</td><td>方案的新增 / 删除、名称·适用规格·阈值编辑（200–60,000 针校验）、恢复出厂默认，并列出每组方案被哪些在线终端占用。被占用的方案禁止删除（硬性拦截，提示占用终端编码），须等这些终端切换后方可删除；离线终端不阻塞。保存后立即下发到工位机右栏。</td></tr>
+          <tr><td>告警方案模板</td><td>方案的新增 / 删除、名称·适用规格·阈值编辑（200–60,000 针校验）、恢复出厂默认，并列出每组方案绑定的工序与占用的在线终端。绑定工序为选填、可多选（一份方案可绑多道工序，一道工序只用一个方案），与「工序与 SOP」里工序表单选方案是同一份关系。被工序绑定或在线终端占用的方案禁止删除（硬性拦截），须先解绑或让终端切换；离线终端不阻塞。保存后立即下发到工位机右栏。</td></tr>
           <tr><td>设备与工位</td><td>终端台账（含每台终端正在使用的方案）、对在线终端远程下发方案切换、当前工位上下文（车间 / 产线 / 工位 / 产品 / 工序）与 MES 服务器地址。工位机顶栏显示的就是这里下发的值；远程切换后原方案的占用即被释放。</td></tr>
         </table>
 
@@ -1297,23 +1297,23 @@
             </defs>
 
             <path class="dia" d="M150,106 L216,150 L150,194 L84,150 z"/>
-            <text x="150" y="145" text-anchor="middle" font-size="10.5">有终端正在</text>
-            <text x="150" y="161" text-anchor="middle" font-size="10.5">使用该方案？</text>
+            <text x="150" y="139" text-anchor="middle" font-size="10.5">有终端在用或</text>
+            <text x="150" y="155" text-anchor="middle" font-size="10.5">工序绑定该方案？</text>
 
             <rect class="box" x="320" y="42" width="280" height="34" rx="3"/>
             <text x="460" y="64" text-anchor="middle">删除控件不出现，也不可点</text>
 
             <rect class="box" x="320" y="96" width="280" height="34" rx="3"/>
-            <text x="460" y="118" text-anchor="middle">页内标出占用终端与工位</text>
+            <text x="460" y="118" text-anchor="middle">页内标出占用终端与绑定工序</text>
 
             <rect class="box" x="320" y="150" width="280" height="34" rx="3"/>
-            <text x="460" y="172" text-anchor="middle">终端本地切换 / 后台远程下发</text>
+            <text x="460" y="172" text-anchor="middle">终端切换方案 / 工序解绑</text>
 
             <rect class="box-a" x="320" y="204" width="280" height="34" rx="3"/>
             <text x="460" y="226" text-anchor="middle">占用释放，才转为可删</text>
 
             <rect class="box-a" x="34" y="248" width="266" height="34" rx="3"/>
-            <text x="167" y="270" text-anchor="middle">无终端占用（离线不阻塞）→ 可直接删除</text>
+            <text x="167" y="270" text-anchor="middle">无占用（离线不阻塞）→ 可直接删除</text>
 
             <path class="ln" d="M150,106 L150,59 L320,59" marker-end="url(#ar4)"/>
             <text class="t-lab" x="161" y="98">是</text>
@@ -1325,7 +1325,7 @@
             <path class="ln" d="M460,130 L460,150" marker-end="url(#ar4)"/>
             <path class="ln" d="M460,184 L460,204" marker-end="url(#ar4)"/>
           </svg>
-          <figcaption><b>图 4　告警方案的占用判定。</b>「使用中」按在线终端的当前方案计算：只要有一台在线终端在用，删除控件就不渲染；须先在终端或后台把该终端切走，占用释放后按钮才出现。离线终端不计入占用，避免因一台离线机长期锁死模板。</figcaption>
+          <figcaption><b>图 4　告警方案的占用判定。</b>占用有两个来源：在线终端的当前方案、工序表单里绑定的方案——任一存在，删除控件就不渲染；须先把终端切走、或在方案/工序表单里解绑，占用释放后按钮才出现。绑定工序是选填，一份方案可绑多道工序；离线终端不计入占用，避免因一台离线机长期锁死模板。</figcaption>
         </figure>
 
         <div class="note"><strong>端的分工。</strong>组织数据（人、角色、工序、阈值模板）归 PC 端维护，工位机现场只读；操作数据（计数、清零、报工、呼叫）归工位机产生，PC 端只汇总不改写。划分依据是现场触控屏的输入成本：改一条权限或一个阈值要跳出三个弹层，不如交给后台一次配好。</div>
@@ -1488,10 +1488,10 @@ function seed() {
       { id: 5, name: '设备工程师', perms: ['底线监测', '其它异常', '工序管理', 'SOP 管理'] }
     ],
     processes: [
-      { code: '合股-04', name: '倍捻合股', time: '2.4 min/件', sop: '合股机穿线作业指导.pdf' },
-      { code: '捻线-02', name: '一次捻线', time: '1.8 min/件', sop: '断线处理与接头规范.pdf' },
-      { code: '并线-01', name: '并线', time: '1.2 min/件', sop: '' },
-      { code: '摇纱-03', name: '摇纱成筒', time: '0.9 min/件', sop: '工位机班前点检表.pdf' }
+      { code: '合股-04', name: '倍捻合股', time: '2.4 min/件', sop: '合股机穿线作业指导.pdf', scheme: 'a' },
+      { code: '捻线-02', name: '一次捻线', time: '1.8 min/件', sop: '断线处理与接头规范.pdf', scheme: 'b' },
+      { code: '并线-01', name: '并线', time: '1.2 min/件', sop: '', scheme: '' },
+      { code: '摇纱-03', name: '摇纱成筒', time: '0.9 min/件', sop: '工位机班前点检表.pdf', scheme: 'a' }
     ],
     sops: [
       { id: 1, name: '底线更换标准作业 SOP.pdf', date: '2024-05-12 09:20', size: '1.8 MB' },
@@ -1522,6 +1522,11 @@ let S = (() => {
       name: p.name || '方案 ' + (i + 1),
       spec: p.spec || (DEFAULT_PRESETS[i] ? DEFAULT_PRESETS[i].spec : '—'),
       threshold: Number(p.threshold) || 6000
+    }));
+    /* 工序绑定方案：老存档无 scheme 字段则为空，指向已删方案的悬空值清空 */
+    const presetIds = new Set(st.presets.map(p => p.id));
+    st.processes = (Array.isArray(st.processes) ? st.processes : seed().processes).map(p => ({
+      ...p, scheme: p.scheme && presetIds.has(p.scheme) ? p.scheme : ''
     }));
     /* 终端台账：老存档没有 fleet，或当前工位机误存了方案，统一兜底 */
     const fl = (Array.isArray(st.fleet) && st.fleet.length) ? st.fleet : seed().fleet;
@@ -1838,6 +1843,9 @@ const schemeName = id => (presetOf(id) || {}).name || '待下发';
 function schemeUsers(id) {
   return S.fleet.filter(d => online(d) && devScheme(d) === id);
 }
+/* 绑定某方案的工序（选填：可以没有工序绑定） */
+const schemeProcesses = id => S.processes.filter(p => p.scheme === id);
+const processScheme = p => presetOf(p && p.scheme);
 
 const PC_NAV = [
   { id: 'overview', name: '概览', sub: '今日产线运行情况', icon: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>' },
@@ -1939,24 +1947,28 @@ const PC_VIEWS = {
         <button class="btn" data-action="scheme-setting">编辑方案</button>
         <button class="btn btn--primary" data-action="add-preset">+ 新增方案</button>
       </div>
-      <table>
-        <thead><tr><th style="width:60px">序</th><th style="width:170px">方案名</th><th>适用规格</th><th style="width:130px">告警阈值</th><th style="width:170px">在线终端占用</th><th style="width:80px">操作</th></tr></thead>
+      <table id="schemeTable">
+        <thead><tr><th style="width:52px">序</th><th style="width:150px">方案名</th><th>适用规格</th><th style="width:112px">告警阈值</th><th style="width:140px">绑定工序</th><th style="width:136px">在线终端占用</th><th style="width:120px">操作</th></tr></thead>
         <tbody>${S.presets.map((p, i) => {
           const users = schemeUsers(p.id);
+          const bs = schemeProcesses(p.id);
+          const locked = users.length > 0 || bs.length > 0;
           return `<tr>
           <td class="mono-cell">${String.fromCharCode(65 + i)}</td>
           <td>${p.name}${p.id === S.scheme ? ' <span class="tag tag--live">当前</span>' : ''}</td>
           <td style="color:var(--dim)">${p.spec || '—'}</td>
           <td class="mono-cell" style="color:var(--amber)">${fmt(p.threshold)} 针</td>
+          <td style="color:${bs.length ? 'var(--txt)' : 'var(--dim-2)'};font-size:11.5px">${bs.length ? bs.map(x => x.code).join('<br />') : '未绑定 · 选填'}</td>
           <td style="color:${users.length ? 'var(--txt)' : 'var(--dim-2)'};font-size:11.5px">${users.length ? users.map(u => u.code).join('<br />') : '无'}</td>
-          <td>${users.length
-            ? `<span style="font-size:11px;color:var(--dim-2)" title="需先让占用终端切到其它方案">占用中</span>`
-            : `<button class="link link--danger" data-action="del-preset" data-id="${p.id}">删除</button>`}</td>
+          <td><button class="link" data-action="bind-scheme-procs" data-id="${p.id}">绑定工序</button>${locked
+            ? `<span style="display:block;font-size:10.5px;color:var(--dim-2);margin-top:2px">占用中</span>`
+            : `<button class="link link--danger" data-action="del-preset" data-id="${p.id}" style="display:block">删除</button>`}</td>
         </tr>`;}).join('')}</tbody>
       </table>
       <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">
         阈值＝该规格满梭芯可缝制的针数，达到即触发工位机「底线不足」告警；修改后立即对新计数生效。
-        <strong>被在线终端占用的方案不能删除</strong>，需先让这些终端切到其它方案（当前工位机在现场切换，其余可在「设备与工位」远程下发）；离线终端不阻塞删除，重新上线时按最新配置下发。
+        <strong>方案可与工序绑定（选填，一份方案可绑多道工序）</strong>，绑定后在「工序与 SOP」里可见，工位机工序管理只读展示。
+        <strong>被在线终端或工序占用的方案不能删除</strong>，需先让终端切到其它方案、或到工序表单解绑；离线终端不阻塞删除，重新上线时按最新配置下发。
       </div>`;
   },
   device() {
@@ -2196,8 +2208,11 @@ function procForm(code) {
         <div class="field"><label>绑定 SOP <span style="font-weight:400;color:var(--dim-2)">· 选填</span></label>
           <select class="sel" id="pcSop">${sopOpts}</select>
         </div>
+        <div class="field"><label>告警方案 <span style="font-weight:400;color:var(--dim-2)">· 选填</span></label>
+          <select class="sel" id="pcScheme"><option value="">不绑定</option>${S.presets.map(sp => `<option value="${sp.id}" ${p && p.scheme === sp.id ? 'selected' : ''}>${sp.name} · ${fmt(sp.threshold)} 针</option>`).join('')}</select>
+        </div>
       </div>
-      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">绑定为选填：留空即不绑定，不影响工序下发；绑定后操作工可在工位机「SOP 指导」里优先看到该工序的作业文件。一份 SOP 可绑定多道工序。</div>`,
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">两项均为选填：留空不影响工序下发。绑定 SOP 后工位机「SOP 指导」优先显示该作业文件；绑定告警方案后工序管理只读展示其阈值口径。与「告警方案模板」里绑定工序是同一份关系。</div>`,
     foot: `<button class="btn" data-action="close-overlay">取消</button>
            <button class="btn btn--primary" data-action="save-proc" data-code="${code || ''}">保存</button>`
   });
@@ -2258,6 +2273,30 @@ function presetForm() {
            <button class="btn btn--primary" data-action="save-new-preset">新增方案</button>`
   });
   setTimeout(() => { const el = $('#npName'); if (el) el.focus(); }, 40);
+}
+
+/* 为某组方案绑定工序（选填，可多选；一份方案可绑多道工序，一道工序只用一个方案） */
+function bindSchemeProcs(id) {
+  const p = S.presets.find(x => x.id === id);
+  if (!p) return;
+  const rows = S.processes.map(x => {
+    const other = processScheme(x);
+    return `<label class="check" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+      <input type="checkbox" data-scheme-proc="${x.code}" ${x.scheme === id ? 'checked' : ''} />
+      <span style="flex:1">${x.code} ${x.name}</span>
+      ${other && other.id !== id ? `<span style="color:var(--dim-2);font-size:10.5px">现：${other.name}</span>` : ''}
+    </label>`;
+  }).join('') || '<div class="empty" style="padding:20px 0">暂无工序</div>';
+  sheet({
+    title: '绑定工序 · ' + p.name,
+    body: `<div style="font-size:12px;color:var(--dim);line-height:1.75;margin-bottom:10px">
+        方案「<strong style="color:var(--txt)">${p.name}</strong>」阈值 ${fmt(p.threshold)} 针。勾选即绑定到这道工序，可多选；不勾也能保存（方案可不绑定任何工序）。
+      </div>
+      <div>${rows}</div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">一道工序同一时间只用一个方案，勾选会替换它在其它方案下的绑定；解绑请到此工序原方案里取消勾选。</div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="save-scheme-procs" data-id="${id}">保存绑定</button>`
+  });
 }
 
 /* 为某台在线终端远程下发方案：下发后原方案的占用即被释放 */
@@ -2321,12 +2360,13 @@ function processHTML(mode = 'station') {
           <td>${p.name}${p.code === CTX.process ? ' <span class="tag tag--live">当前</span>' : ''}</td>
           <td class="mono-cell">${p.time}</td>
           <td style="color:${p.sop ? 'var(--dim)' : 'var(--dim-2)'}">${p.sop || '<span style="color:var(--dim-2)">未绑定 · 选填</span>'}</td>
-          <td><span class="tag ${p.sop ? 'tag--live' : ''}">${p.sop ? '已绑定' : '未绑定'}</span></td>
+          <td style="color:${processScheme(p) ? 'var(--dim)' : 'var(--dim-2)'}">${processScheme(p) ? processScheme(p).name + ' <span style="color:var(--amber)">' + fmt(processScheme(p).threshold) + '</span>' : '<span style="color:var(--dim-2)">未绑定 · 选填</span>'}</td>
+          <td><span class="tag ${p.sop || processScheme(p) ? 'tag--live' : ''}">${p.sop || processScheme(p) ? '已绑定' : '未绑定'}</span></td>
           ${isPC ? `<td>
             <button class="link" data-action="edit-proc" data-code="${p.code}">编辑</button>
             <button class="link link--danger" data-action="del-proc" data-code="${p.code}">删除</button>
           </td>` : ''}
-        </tr>`).join('') : `<tr><td colspan="${isPC ? 6 : 5}"><div class="empty">暂无工序</div></td></tr>`;
+        </tr>`).join('') : `<tr><td colspan="${isPC ? 7 : 6}"><div class="empty">暂无工序</div></td></tr>`;
 
   return `
     <div class="toolbar">
@@ -2336,7 +2376,7 @@ function processHTML(mode = 'station') {
       ${isPC ? `<button class="btn btn--primary" data-action="add-proc">+ 新增工序</button>` : `<span class="ro-hint">只读</span>`}
     </div>
     <table>
-      <thead><tr><th style="width:104px">工序编码</th><th>工序名称</th><th style="width:112px">标准工时</th><th>绑定 SOP</th><th style="width:84px">状态</th>${isPC ? '<th style="width:104px">操作</th>' : ''}</tr></thead>
+      <thead><tr><th style="width:104px">工序编码</th><th>工序名称</th><th style="width:104px">标准工时</th><th>绑定 SOP</th><th>告警方案</th><th style="width:72px">状态</th>${isPC ? '<th style="width:104px">操作</th>' : ''}</tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
@@ -2655,7 +2695,7 @@ const ANNO = {
     items: [
       { t: '.subhead', h: '页头与来源说明', d: '工序与工时由 PC 端工艺维护，现场只看不改，杜绝随意加工序。', o: '左「返回」回工作台。' },
       { t: '#snav', h: '四个分页', d: '同人员页一致的二级导航，位置固定，减少学习成本。', o: '点击切换分页。' },
-      { t: '#settingsBody table', h: '工序表', d: '显示工序编码、名称、标准工时与绑定的 SOP，让操作工知道自己在哪道工序。', o: '只读；当前工位所在工序已标注，不可删除。' }
+      { t: '#settingsBody table', h: '工序表', d: '显示工序编码、名称、标准工时、绑定的 SOP 与告警方案，让操作工知道自己在这道工序用的是哪套阈值口径。', o: '只读；两列绑定均来自 PC 端，当前工位所在工序已标注，不可删除。' }
     ]
   },
   'st:settings:about': {
@@ -2753,7 +2793,7 @@ const ANNO = {
     items: [
       { t: '.pc__nav', h: '五区导航', d: '工序与 SOP 合成一页，因为 SOP 是工序的属性而不是独立资产。', o: '点击切换分区。' },
       { t: '#pcContent .toolbar', h: '新增与上传', d: '两个入口都能建立绑定，且都是选填：工序表单里选 SOP，上传表单里勾工序，双向写入同一份绑定关系。', o: '「+ 新增工序」SOP 可留空；「上传 SOP」可勾选工序直接绑定，不勾也能上传。' },
-      { t: '#pcContent table', h: '工序列表', d: '绑定列显示每道工序引用的 SOP；被多道工序引用的文件在 SOP 库显示引用数，删除时受保护。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
+      { t: '#pcContent table', h: '工序列表', d: '绑定列显示每道工序引用的 SOP 与告警方案——与「告警方案模板」里绑定工序是同一份关系，两个入口都能改。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
       { t: '#sopLibTable', h: 'SOP 文件库与预览', d: '引用数旁给「预览」，反向查看这份 SOP 关联了哪些工序——绑定关系两个方向都要看得见，不能只从工序侧查。', o: '点「预览」看文件信息与关联工序（编码 / 名称 / 工时 / 当前工位），只读；「删除」仍受引用保护。' },
       { t: '.pc__back', h: '返回工位机', d: '改完即可到工位机「设置 → 工序管理」核对结果。', o: '点击关闭后台。' }
     ]
@@ -2763,8 +2803,8 @@ const ANNO = {
     items: [
       { t: '.pc__nav', h: '五区导航', d: '方案单独一区，因为它是全车间共用的规则，不该混在某个工位里。', o: '点击切换分区。' },
       { t: '#pcContent .toolbar', h: '四类动作', d: '恢复默认、编辑方案、新增方案并列；改数、加组、回滚都在同一屏完成。', o: '「编辑方案」批量改名称/规格/阈值；「+ 新增方案」加一组，上限 12 组。' },
-      { t: '#pcContent table', h: '方案表与占用列', d: '「在线终端占用」是删除的前置条件：有设备在用就不给删，不是弹个提示了事。', o: '被占用的行不显示删除按钮；要删须先让占用终端切换方案。' },
-      { t: '.pc__back', h: '返回工位机', d: '保存即下发，回工位机右栏可直接看到新方案。', o: '点击关闭后台。' }
+      { t: '#schemeTable', h: '方案表 · 绑定与占用', d: '「绑定工序」和「在线终端占用」两列共同决定能否删除：有工序绑定或有终端在用，都不显示删除按钮。', o: '行内点「绑定工序」勾选要关联的工序（选填、可多选）；要删须先解绑工序、让终端切换方案。' },
+      { t: '.pc__back', h: '返回工位机', d: '保存即下发，回工位机右栏可直接看到新方案与当前工序的绑定。', o: '点击关闭后台。' }
     ]
   },
   'pc:device': {
@@ -3094,9 +3134,10 @@ document.addEventListener('click', e => {
       const name = ($('#pcName').value || '').trim();
       const time = ($('#pcTime').value || '').trim();
       const sop = $('#pcSop').value;
+      const scheme = $('#pcScheme') ? $('#pcScheme').value : '';
       if (!code || !name) { toast('工序编码与名称不能为空', true); return; }
       if (!old && S.processes.some(p => p.code === code)) { toast('工序编码「' + code + '」已存在', true); return; }
-      const data = { code, name, time: time || '—', sop };
+      const data = { code, name, time: time || '—', sop, scheme };
       if (old) Object.assign(S.processes.find(p => p.code === old), data);
       else S.processes.push(data);
       closeOverlay(); refreshAdmin(); save();
@@ -3164,15 +3205,20 @@ document.addEventListener('click', e => {
       const p = S.presets.find(x => x.id === el.dataset.id);
       if (!p) return;
       if (S.presets.length <= 1) { toast('仅剩一组方案，不能再删', true); return; }
-      /* 只要还有在线终端在用这个方案，删除就必须失败——不是提示，是硬拦 */
+      /* 在线终端在用 或 工序绑定未解，删除都必须失败——不是提示，是硬拦 */
       const users = schemeUsers(p.id);
-      if (users.length) {
-        toast('「' + p.name + '」正被 ' + users.map(u => u.code).join('、') + ' 使用，需等这些终端切到其它方案后才能删除', true);
+      const bound = schemeProcesses(p.id);
+      if (users.length || bound.length) {
+        const why = [
+          users.length ? '终端 ' + users.map(u => u.code).join('、') + ' 在用' : '',
+          bound.length ? '工序 ' + bound.map(x => x.code).join('、') + ' 已绑定' : ''
+        ].filter(Boolean).join('；');
+        toast('「' + p.name + '」' + why + '，需先切换终端或解绑工序后才能删除', true);
         return;
       }
       dialog({
         title: '删除告警方案',
-        desc: `确认删除「<strong>${p.name}</strong>」（${fmt(p.threshold)} 针）？当前无终端占用，删除后工位机右栏的该方案入口同步消失，历史计数记录不受影响。`,
+        desc: `确认删除「<strong>${p.name}</strong>」（${fmt(p.threshold)} 针）？当前无终端占用、无工序绑定，删除后工位机右栏的该方案入口同步消失，历史计数记录不受影响。`,
         ok: '删除', tone: 'danger',
         onOk: () => {
           S.presets = S.presets.filter(x => x.id !== p.id);
@@ -3182,6 +3228,20 @@ document.addEventListener('click', e => {
           toast('已删除方案「' + p.name + '」');
         }
       });
+      break;
+    }
+    case 'bind-scheme-procs': bindSchemeProcs(el.dataset.id); break;
+    case 'save-scheme-procs': {
+      const id = el.dataset.id;
+      const p = S.presets.find(x => x.id === id);
+      if (!p) return;
+      const picked = $$('#modalRoot [data-scheme-proc]:checked').map(cb => cb.dataset.schemeProc);
+      S.processes.forEach(x => {
+        if (picked.includes(x.code)) x.scheme = id;
+        else if (x.scheme === id) x.scheme = '';
+      });
+      closeOverlay(); refreshAdmin(); save();
+      toast(picked.length ? `「${p.name}」已绑定 ${picked.length} 道工序` : `「${p.name}」已解除全部工序绑定`);
       break;
     }
     case 'dev-scheme': {
@@ -3204,15 +3264,16 @@ document.addEventListener('click', e => {
     case 'reset-presets':
       dialog({
         title: '恢复默认方案',
-        desc: `将恢复为出厂的五组方案（9,000 / 6,000 / 8,000 / 5,000 / 7,500 针），<strong>新增的方案会被移除</strong>；当前选中方案保持不变，若它属于自建方案则回到第一组，指向被移除方案的终端也会回到第一组。`,
+        desc: `将恢复为出厂的五组方案（9,000 / 6,000 / 8,000 / 5,000 / 7,500 针），<strong>新增的方案会被移除</strong>；当前选中方案保持不变，若它属于自建方案则回到第一组，指向被移除方案的终端、工序也会回到第一组。`,
         ok: '恢复默认',
         onOk: () => {
           S.presets = DEFAULT_PRESETS.map(p => ({ ...p }));
           const cur = S.presets.find(p => p.id === S.scheme) || S.presets[0];
           S.scheme = cur.id;
           S.threshold = cur.threshold;
-          /* 指向已消失方案（自建方案）的终端，统一回到第一组 */
+          /* 指向已消失方案（自建方案）的终端与工序，统一回到第一组 */
           S.fleet.forEach(d => { if (!d.cur && !presetOf(d.scheme)) d.scheme = S.presets[0].id; });
+          S.processes.forEach(x => { if (!presetOf(x.scheme)) x.scheme = S.presets[0].id; });
           refreshAdmin(); save();
           setTimeout(() => schemeSheet(!PC.open), 80);
           toast('已恢复默认方案');
