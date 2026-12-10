@@ -145,17 +145,36 @@
   .counter__fill{height:100%;width:0;background:linear-gradient(90deg,#B4762A,var(--amber));border-radius:2px;transition:width .5s}
   .counter__meta{display:flex;justify-content:space-between;margin-top:6px;font-family:var(--mono);font-size:10.5px;color:var(--dim-2)}
 
-  .actions{display:flex;align-items:stretch;gap:10px;height:96px}
-  .big-btn{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 22px;border-radius:var(--r);
-    background:var(--amber);color:#0A0D10;border:1px solid #FFBB5C;box-shadow:0 10px 30px rgba(240,166,60,.16)}
-  .big-btn:hover{filter:brightness(1.05)}
-  .big-btn strong{font-size:22px;font-weight:600;letter-spacing:.02em;line-height:1.2}
-  .big-btn span{font-size:11px;color:rgba(10,13,16,.62);letter-spacing:.04em}
-  .reset-btn{width:96px;height:96px;border-radius:50%;border:1px solid var(--line-2);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;align-self:center}
-  .reset-btn:hover{border-color:var(--amber);background:var(--amber-soft)}
-  .reset-btn:hover strong{color:var(--amber)}
-  .reset-btn strong{font-size:18px;letter-spacing:.06em}
-  .reset-btn em{font-style:normal;font-size:10px;color:var(--dim-2)}
+  .actions{display:flex;align-items:stretch;gap:10px;height:116px}
+  .reset-btn{flex:1;min-width:0;border-radius:var(--r);border:1px solid rgba(240,166,60,.5);
+    background:linear-gradient(180deg,rgba(240,166,60,.16),rgba(240,166,60,.04));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--amber)}
+  .reset-btn:hover{border-color:var(--amber);background:rgba(240,166,60,.22)}
+  .reset-btn strong{font-size:30px;font-weight:600;letter-spacing:.14em;line-height:1.1;text-indent:.14em}
+  .reset-btn em{font-style:normal;font-size:11px;color:#B79362;letter-spacing:.1em}
+  .report-wrap{width:176px;flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+  .report-btn{flex:1;border-radius:var(--r);background:var(--amber);color:#0A0D10;border:1px solid #FFBB5C;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .report-btn:hover{filter:brightness(1.05)}
+  .report-btn strong{font-size:18px;font-weight:600;letter-spacing:.1em;text-indent:.1em;line-height:1.2}
+  .report-btn span{font-size:10px;color:rgba(10,13,16,.62);letter-spacing:.02em}
+  .qty-edit{height:26px;border:1px solid var(--line-2);border-radius:3px;background:rgba(255,255,255,.02);
+    color:var(--dim-2);font-size:10.5px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:5px}
+  .qty-edit:hover{color:var(--amber);border-color:rgba(240,166,60,.5)}
+  .qty-edit svg{width:11px;height:11px}
+
+  /* 管理员扫码解锁 */
+  .unlock{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .unlock__qr{width:150px;height:150px;padding:8px;background:#fff;border-radius:4px}
+  .unlock__qr svg{display:block;width:100%;height:100%}
+  .unlock__tip{font-size:12px;color:#AEB7C0;line-height:1.8;margin:14px 0 4px}
+  .unlock__meta{font-size:10px;color:#6E7883;letter-spacing:.06em}
+  .qtyedit p{font-size:12px;color:#AEB7C0;line-height:1.8;margin:0 0 14px}
+  .qtyedit label{display:block;font-size:11px;color:#8A949E;letter-spacing:.06em;margin-bottom:6px}
+  .qtyedit__input{width:100%;height:48px;border:1px solid #33404A;border-radius:4px;background:#0E1419;color:var(--amber);
+    font-family:var(--mono);font-size:26px;padding:0 14px;outline:none}
+  .qtyedit__input:focus{border-color:var(--amber)}
+  .qtyedit__meta{font-size:10.5px !important;color:#6E7883 !important;margin-top:10px !important}
 
   .col-right{display:flex;flex-direction:column;gap:8px}
   .set-btn{height:34px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:var(--r);
@@ -720,14 +739,20 @@
             </div>
 
             <div class="actions">
-              <button class="big-btn" data-action="report">
-                <strong>报工</strong>
-                <span>一件完成 · 针动作已检测</span>
-              </button>
               <button class="reset-btn" data-action="ask-reset">
                 <strong>清零</strong>
-                <em>换底线</em>
+                <em>换底线 · 本卷计数归零</em>
               </button>
+              <div class="report-wrap">
+                <button class="report-btn" data-action="report">
+                  <strong>报工</strong>
+                  <span>一件完成</span>
+                </button>
+                <button class="qty-edit" data-action="ask-unlock" title="修改报工数量需管理员扫码授权">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                  改量 · 需管理员授权
+                </button>
+              </div>
             </div>
           </section>
 
@@ -1061,7 +1086,7 @@
           <tr><td rowspan="3">计数与报工</td><td>底线监测</td><td><span class="tagx">工位机</span></td><td>P0</td>
             <td>按针动作累加，主数值占屏幅最大；同时给出本卷已用比例、剩余针数与预计换线时间，把「还剩多少」前置到换线之前</td><td>工作台 · 中部</td></tr>
           <tr><td>报工</td><td><span class="tagx">工位机</span></td><td>P0</td>
-            <td>计数大于零时读数可点，点按即记一件完成；不点按不影响计数继续，避免操作工被动作打断</td><td>工作台 · 计数区</td></tr>
+            <td>计数大于零时读数可点，点按即记一件完成；不点按不影响计数继续。数量修正属生产数据，须管理员扫码授权后才能编辑，授权仅本次有效</td><td>工作台 · 计数区</td></tr>
           <tr><td>工作完成情况</td><td><span class="tagx">工位机</span></td><td>P1</td>
             <td>左栏列出今日待完成工单与进度条，进度随报工实时回写，班组长不走动即可掌握节奏</td><td>工作台 · 左栏</td></tr>
 
@@ -1170,10 +1195,11 @@
         </figure>
 
         <h3>4.4 清零 / 切换方案确认</h3>
-        <p>两个操作均需二次确认，弹窗内明确写出操作后果（如「清零次数 +1」「阈值由 9,000 变为 6,000」）。确认后即时刷新计数、方案高亮与底部预计换线时间。</p>
+        <p>清零是工作台最大热区，因为换底线不先清零，旧计数会继续触发误告警。两个操作均需二次确认，弹窗内明确写出操作后果（如「清零次数 +1」「阈值由 9,000 变为 6,000」）。确认后即时刷新计数、方案高亮与底部预计换线时间。</p>
 
-        <h3>4.5 报工</h3>
-        <p>点击大号计数或「报工」按钮即记一件完成：本班报工 +1、当前工单完成数 +1、卡片短暂高亮并伴随提示音。未点击时生产动作照常继续——点按只表示「这一件完成」，不是启停开关。</p>
+        <h3>4.5 报工与数量修正</h3>
+        <p><strong>常规报工。</strong>点击大号计数或右下角小号「报工」按钮即记一件完成：本班报工 +1、当前工单完成数 +1、卡片短暂高亮并伴随提示音。未点击时生产动作照常继续——点按只表示「这一件完成」，不是启停开关。报工按钮刻意缩小，与放大的清零按钮拉开主次，减少误触把产量记多。</p>
+        <p><strong>数量修正。</strong>报工数量属生产数据，操作工不能直接改。点报工按钮下方「改量 · 需管理员授权」，先弹出管理员扫码层，扫码后进入修正框，输入本班报工数（0–9999 整数），确认后按与原值的差值同步调整当前工单完成数，并立即收回授权。原型用「模拟扫码成功」按钮代替真实扫码，接入时用管理员账号的扫码回执驱动。</p>
 
         <h3>4.6 缺料呼叫</h3>
         <p><strong>界面元素：</strong>车间 / 产线 / 产品 / 工序四宫格（自动带入，不允许手改）、缺料名称（底线、面线、梭芯、纸管、标签）、补充说明。</p>
@@ -1317,7 +1343,7 @@
         <h3>5.3 设计标注</h3>
         <p>左下角「设计标注」默认开启：每个可操作元素浮出蓝色编号圆点，右侧同步列出本页全部点位，编号与界面位置一一对应。每条分「设计」与「操作」两段，前者说明为什么这样设计，后者说明现场怎么点。</p>
         <ul>
-          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 76 处点位。</li>
+          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 77 处点位。</li>
           <li><strong>定位。</strong>点编号或右侧条目，对应元素出现琥珀色描边并高亮，便于讲解时指认；点编号只做定位，不会误触发该元素本身的动作。</li>
           <li><strong>打印。</strong>标注开启时按 ⌘P / Ctrl+P 输出「页面名 + 编号 + 设计 / 操作」的 A4 对照表；关闭标注或打开本文档时打印的是本说明，两套输出互不干扰。</li>
           <li><strong>边界。</strong>普通编辑弹窗（新增员工、方案设置等）与说明文档打开时不显示标注，避免圆点浮在弹窗上造成误读。</li>
@@ -1328,7 +1354,7 @@
 
         <h2 id="d6"><i>06</i>设计说明</h2>
         <ul>
-          <li><strong>版式。</strong>16:9 横屏 1280×800 固定画布，三栏结构：工单 / 计数 / 方案，触控热区不小于 44px，主操作「报工」置于拇指自然落点。</li>
+          <li><strong>版式。</strong>16:9 横屏 1280×800 固定画布，三栏结构：工单 / 计数 / 方案，触控热区不小于 44px。清零是最大热区——换底线不先清零会触发误告警；报工缩为次级按钮，与清零拉开主次。</li>
           <li><strong>视觉。</strong>深炭灰蓝底 + 琥珀色主数值，红色仅用于告警；车缝车间强光环境下对比度更高，长时间注视不易疲劳。数字使用等宽字形，避免累加时宽度跳动。</li>
           <li><strong>状态。</strong>正常 / 告警 / 设置三态互斥，任一时刻只有一个主任务；所有破坏性操作（清零、切换方案、取消告警、删除）均需二次确认。</li>
           <li><strong>端的分工。</strong>工位机承担「现场执行」：计数、告警、报工、呼叫，界面大字、强对比、热区大；PC 端承担「配置与汇总」：人员、角色、工序、SOP、阈值模板，界面信息密度高、表格为主。两端共用一套深色设计语言，避免被当成两个系统。</li>
@@ -2548,7 +2574,8 @@ const ANNO = {
       { t: '.stats', h: '三项关键指标', d: '告警值随方案切换实时变；清零次数是本班换底线的凭证；报工数已同步 MES。', o: '只读，由计数引擎与报工动作自动累加。' },
       { t: '#counterValue', h: '底线计数', d: '1.5 米外可读的大字号，操作工抬头就知道还剩多少针。', o: '单击数字＝报工一件，与下方「报工」按钮同效。' },
       { t: '.counter__track', h: '距阈值进度', d: '用进度条把「还剩多少」可视化，比纯数字更快判断要不要换线。', o: '只读；长度＝当前计数 ÷ 当前方案阈值。' },
-      { t: '.actions', h: '报工与清零', d: '两个动作分区明确：报工是高频正向操作；换底线必须清零，否则旧计数会继续触发告警。', o: '报工直接 +1；清零需二次确认，确认后计数归零、清零次数 +1。' },
+      { t: '.actions', h: '清零与报工', d: '清零是本屏最大热区：换底线不先清零，旧计数会继续触发误告警。报工降为次级按钮，避免误按把产量记多。', o: '点大按钮清零，二次确认后计数归零、次数 +1；点小按钮或大号计数报工一件。' },
+      { t: '[data-action="ask-unlock"]', h: '改量 · 需授权', d: '报工数量属生产数据，现场不能直接改。把「改量」做成独立小入口并绑定管理员扫码，既留纠错通道又不给误改留门。', o: '点「改量」→ 管理员扫码 → 输入本班报工数 → 确认；授权仅本次有效，提交即收回。' },
       { t: '#schemes', h: '告警方案', d: '现场只能切换、不能改数——改数入口在 PC 端，避免把阈值调大绕过告警。', o: '点卡片二次确认后切换，立即按新阈值重判当前计数，已超阈值则当场告警。' },
       { t: '.schemes-head .mini-btn', h: '阈值查看', d: '只读面板，写明「由 PC 端下发」，让操作工知道改数的正确去处。', o: '点开可看各组阈值，面板内无编辑框。' },
       { t: '.set-btn', h: '设置入口', d: '人员、工序、SOP、关于本机收进二级页，主界面只留必要动作。', o: '进入后按分页查看；人员与工序均为只读。' },
@@ -2825,6 +2852,10 @@ document.addEventListener('click', e => {
     case 'noop': toast('该能力尚未接入，本期不在交付范围内', true); break;
 
     case 'report': doReport(); break;
+    case 'ask-unlock': askUnlock(); break;
+    case 'unlock-ok': reportEditUnlocked = true; editReportQty(); break;
+    case 'save-qty': saveReportQty(); break;
+    case 'cancel-qty': reportEditUnlocked = false; closeOverlay(); break;
 
     case 'ask-reset':
       playBeep();
@@ -3203,6 +3234,77 @@ function doReport() {
   playBeep();
   toast('已报工 1 件 · 报工量 ' + fmt(S.reports));
   save();
+}
+
+/* 报工数量修正：管理员扫码授权，授权只对本次修改有效 */
+let reportEditUnlocked = false;
+
+function demoQrSvg() {
+  const n = 21, c = 6, p = 12, size = n * c + p * 2;
+  const finders = [[0, 0], [14, 0], [0, 14]];
+  let rects = '';
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      let on = false;
+      const f = finders.find(([fx, fy]) => x >= fx && x < fx + 7 && y >= fy && y < fy + 7);
+      if (f) {
+        const lx = x - f[0], ly = y - f[1];
+        on = lx === 0 || lx === 6 || ly === 0 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4);
+      } else if (!((x >= 6 && y < 7) || (x < 7 && y >= 6))) {
+        on = ((x * 13 + y * 7 + x * y * 3) % 11) < 4;
+      }
+      if (on) rects += `<rect x="${p + x * c}" y="${p + y * c}" width="${c}" height="${c}"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" fill="#10161B" aria-label="演示二维码">${rects}</svg>`;
+}
+
+function askUnlock() {
+  sheet({
+    title: '管理员扫码解锁',
+    body: `<div class="unlock">
+      <div class="unlock__qr">${demoQrSvg()}</div>
+      <p class="unlock__tip">报工数量属于生产数据，操作工不能直接修改。<br />请用管理员账号扫码授权，<strong>授权仅对本次修改有效</strong>。</p>
+      <p class="unlock__meta">演示二维码 · 非真实凭证</p>
+    </div>`,
+    foot: `<button class="btn" data-action="close-overlay">取消</button>
+           <button class="btn btn--primary" data-action="unlock-ok">模拟扫码成功 · 解锁</button>`
+  });
+}
+
+function editReportQty() {
+  if (!reportEditUnlocked) { askUnlock(); return; }
+  const cur = S.orders.find(x => x.done < x.qty) || S.orders[0];
+  sheet({
+    title: '修正报工数量',
+    body: `<div class="qtyedit">
+      <p>管理员已授权。修改本班报工数会按差值同步调整当前工单完成数；提交后授权立即收回。</p>
+      <label for="qtyInput">本班报工（件）</label>
+      <input id="qtyInput" class="qtyedit__input" type="number" min="0" max="9999" step="1" value="${S.reports}" inputmode="numeric" />
+      <p class="qtyedit__meta">当前工单：${cur ? cur.name + ' · ' + fmt(cur.done) + '/' + fmt(cur.qty) + ' 件' : '无'}　｜　可填 0–9999</p>
+    </div>`,
+    foot: `<button class="btn" data-action="cancel-qty">取消</button>
+           <button class="btn btn--primary" data-action="save-qty">确认修正</button>`
+  });
+  setTimeout(() => { const el = $('#qtyInput'); if (el) { el.focus(); el.select(); } }, 0);
+}
+
+function saveReportQty() {
+  const el = $('#qtyInput');
+  const raw = el ? String(el.value).trim() : '';
+  const n = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isInteger(n) || n < 0 || n > 9999) {
+    toast('请输入 0–9999 的整数', true);
+    return;
+  }
+  const delta = n - S.reports;
+  S.reports = n;
+  const o = S.orders.find(x => x.done < x.qty) || S.orders[0];
+  if (o) o.done = Math.max(0, Math.min(o.qty, o.done + delta));
+  reportEditUnlocked = false;
+  closeOverlay();
+  renderStats(); renderOrders(); save();
+  toast(`报工数量已修正为 ${fmt(n)} 件 · 授权已收回`);
 }
 
 function playBeep() {
