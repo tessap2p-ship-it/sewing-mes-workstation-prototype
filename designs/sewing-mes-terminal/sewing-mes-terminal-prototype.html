@@ -1272,7 +1272,7 @@
         <p>工序管理只读展示当前工位绑定的工序、标准工时、绑定 SOP 与绑定状态（含「当前」标记），提供「同步工序」拉取动作，<strong>不可在工位机增删改</strong>；关于本机展示设备编码、固件、IP、掩码、网关、MAC 与传感器状态，服务器地址与端口可现场修改（实施需要），并可重启终端或恢复初始数据。</p>
 
         <h3>4.11 SOP 列表与播放</h3>
-        <p>页首置顶「当前工序的绑定作业文件」卡片：已绑定则显示文件名并提供「优先播放」，未绑定则明确写出「选填，不影响本道工序正常生产」——工位与 SOP 是绑定关系，但绑定不是必填项。下方列表按文件名称搜索，含全部已下发文件（含未绑定工序的），列下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成：既可在工序表单里选 SOP，也可在上传弹层里勾选要关联的工序（多选、会替换原绑定），两种方式选填、写入同一份绑定关系。</p>
+        <p>页首置顶「当前工序的绑定作业文件」卡片：已绑定则显示文件名并提供「优先播放」，未绑定则明确写出「选填，不影响本道工序正常生产」——工位与 SOP 是绑定关系，但绑定不是必填项。下方列表按文件名称搜索，含全部已下发文件（含未绑定工序的），列下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成：既可在工序表单里选 SOP，也可在上传弹层里勾选要关联的工序（多选、会替换原绑定），两种方式选填、写入同一份绑定关系。PC 端 SOP 文件库操作列提供「预览」，反向查看该 SOP 关联了哪些工序（编码 / 名称 / 标准工时 / 是否当前工位），只读；未绑定时明确写出「选填，不影响文件登记与播放」。</p>
 
         <h3>4.12 个人资料 / 退出</h3>
         <p>姓名、手机、邮箱可编辑并保存，保存后顶栏账号名同步；账号与上岗日期只读；底部提供退出登录。</p>
@@ -1283,7 +1283,7 @@
           <tr><th style="width:132px">视图</th><th>内容</th></tr>
           <tr><td>概览</td><td>在线工位数、本班报工、本班底线告警、待处理呼叫四项指标；工位机终端台账（编码 / 工位 / IP / 固件 / 状态）；最近呼叫列表。</td></tr>
           <tr><td>人员与角色</td><td>员工增删改查 + 搜索分页；角色的新建 / 重命名 / 删除与 8 项权限勾选。被员工占用的角色禁止删除，改名后已用该角色的员工自动同步。</td></tr>
-          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP（绑定为选填，工序可不挂作业文件）；上传 SOP 时可勾选关联工序（多选、替换原绑定，亦可不勾）。被工序引用的 SOP 禁止删除；当前工位绑定工序受保护，不可删除。</td></tr>
+          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP（绑定为选填，工序可不挂作业文件）；上传 SOP 时可勾选关联工序（多选、替换原绑定，亦可不勾）；SOP 文件库可「预览」反向查看其关联工序。被工序引用的 SOP 禁止删除；当前工位绑定工序受保护，不可删除。</td></tr>
           <tr><td>告警方案模板</td><td>方案的新增 / 删除、名称·适用规格·阈值编辑（200–60,000 针校验）、恢复出厂默认，并列出每组方案被哪些在线终端占用。被占用的方案禁止删除（硬性拦截，提示占用终端编码），须等这些终端切换后方可删除；离线终端不阻塞。保存后立即下发到工位机右栏。</td></tr>
           <tr><td>设备与工位</td><td>终端台账（含每台终端正在使用的方案）、对在线终端远程下发方案切换、当前工位上下文（车间 / 产线 / 工位 / 产品 / 工序）与 MES 服务器地址。工位机顶栏显示的就是这里下发的值；远程切换后原方案的占用即被释放。</td></tr>
         </table>
@@ -1353,7 +1353,7 @@
         <h3>5.3 设计标注</h3>
         <p>左下角「设计标注」默认开启：每个可操作元素浮出蓝色编号圆点，右侧同步列出本页全部点位，编号与界面位置一一对应。每条分「设计」与「操作」两段，前者说明为什么这样设计，后者说明现场怎么点。</p>
         <ul>
-          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 78 处点位。</li>
+          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 79 处点位。</li>
           <li><strong>定位。</strong>点编号或右侧条目，对应元素出现琥珀色描边并高亮，便于讲解时指认；点编号只做定位，不会误触发该元素本身的动作。</li>
           <li><strong>打印。</strong>标注开启时按 ⌘P / Ctrl+P 输出「页面名 + 编号 + 设计 / 操作」的 A4 对照表；关闭标注或打开本文档时打印的是本说明，两套输出互不干扰。</li>
           <li><strong>边界。</strong>普通编辑弹窗（新增员工、方案设置等）与说明文档打开时不显示标注，避免圆点浮在弹窗上造成误读。</li>
@@ -1920,13 +1920,13 @@ const PC_VIEWS = {
         <span style="flex:1"></span>
         <button class="btn btn--primary" data-action="pc-add-sop">+ 上传 SOP</button>
       </div>
-      <table>
-        <thead><tr><th>文件名</th><th style="width:150px">上传时间</th><th style="width:100px">大小</th><th style="width:120px">被引用</th><th style="width:80px">操作</th></tr></thead>
+      <table id="sopLibTable">
+        <thead><tr><th>文件名</th><th style="width:150px">上传时间</th><th style="width:100px">大小</th><th style="width:120px">被引用</th><th style="width:122px">操作</th></tr></thead>
         <tbody>${S.sops.length ? S.sops.map(s => {
           const used = S.processes.filter(p => p.sop === s.name).length;
           return `<tr><td>${s.name}</td><td class="mono-cell">${s.date}</td><td class="mono-cell">${s.size}</td>
             <td style="color:${used ? 'var(--txt)' : 'var(--dim-2)'}">${used ? used + ' 个工序' : '未引用'}</td>
-            <td><button class="link link--danger" data-action="pc-del-sop" data-id="${s.id}">删除</button></td></tr>`;
+            <td><button class="link" data-action="pc-preview-sop" data-id="${s.id}">预览</button><button class="link link--danger" data-action="pc-del-sop" data-id="${s.id}">删除</button></td></tr>`;
         }).join('') : `<tr><td colspan="5"><div class="empty">暂无 SOP 文件</div></td></tr>`}</tbody>
       </table>`;
   },
@@ -2025,6 +2025,35 @@ function bindPC() {
       if (S.route === 'settings') renderSettings();
       save();
     });
+  });
+}
+
+function sopPreview(id) {
+  const s = S.sops.find(x => x.id === id);
+  if (!s) return;
+  const used = S.processes.filter(p => p.sop === s.name);
+  const rows = used.length ? `<table>
+      <thead><tr><th style="width:96px">工序编码</th><th>工序名称</th><th style="width:104px">标准工时</th><th style="width:72px">状态</th></tr></thead>
+      <tbody>${used.map(p => `<tr>
+        <td class="mono-cell">${p.code}</td>
+        <td>${p.name}${p.code === CTX.process ? ' <span class="tag tag--live">当前工位</span>' : ''}</td>
+        <td class="mono-cell">${p.time || '—'}</td>
+        <td><span class="tag tag--live">已绑定</span></td>
+      </tr>`).join('')}</tbody>
+    </table>` : `<div class="empty" style="padding:24px 0">这份 SOP 暂未绑定任何工序<br /><span style="font-size:11px">绑定为选填，不影响文件登记与播放</span></div>`;
+  sheet({
+    title: 'SOP 预览 · ' + s.name,
+    body: `<div class="sect-title" style="margin-top:0">文件信息</div>
+      <div class="kv" style="margin-bottom:18px">
+        <div>文件名称</div><div>${s.name}</div>
+        <div>上传时间</div><div>${s.date}</div>
+        <div>文件大小</div><div>${s.size}</div>
+        <div>引用工序</div><div>${used.length ? used.length + ' 道' : '0 道 · 未绑定（选填）'}</div>
+      </div>
+      <div class="sect-title">关联工序内容</div>
+      ${rows}
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">此处只读展示绑定关系与工序内容；如需解绑或改绑，请到上方工序列表编辑对应工序。</div>`,
+    foot: `<button class="btn" data-action="close-overlay">关闭</button>`
   });
 }
 
@@ -2725,6 +2754,7 @@ const ANNO = {
       { t: '.pc__nav', h: '五区导航', d: '工序与 SOP 合成一页，因为 SOP 是工序的属性而不是独立资产。', o: '点击切换分区。' },
       { t: '#pcContent .toolbar', h: '新增与上传', d: '两个入口都能建立绑定，且都是选填：工序表单里选 SOP，上传表单里勾工序，双向写入同一份绑定关系。', o: '「+ 新增工序」SOP 可留空；「上传 SOP」可勾选工序直接绑定，不勾也能上传。' },
       { t: '#pcContent table', h: '工序列表', d: '绑定列显示每道工序引用的 SOP；被多道工序引用的文件在 SOP 库显示引用数，删除时受保护。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
+      { t: '#sopLibTable', h: 'SOP 文件库与预览', d: '引用数旁给「预览」，反向查看这份 SOP 关联了哪些工序——绑定关系两个方向都要看得见，不能只从工序侧查。', o: '点「预览」看文件信息与关联工序（编码 / 名称 / 工时 / 当前工位），只读；「删除」仍受引用保护。' },
       { t: '.pc__back', h: '返回工位机', d: '改完即可到工位机「设置 → 工序管理」核对结果。', o: '点击关闭后台。' }
     ]
   },
@@ -2953,6 +2983,7 @@ document.addEventListener('click', e => {
     case 'close-pc': closePC(); break;
     case 'pc-nav': PC.view = el.dataset.view; renderPC(); break;
     case 'pc-add-sop': sopForm(); break;
+    case 'pc-preview-sop': sopPreview(+el.dataset.id); break;
     case 'pc-save-sop': {
       const name = ($('#sopName').value || '').trim();
       if (!name) { toast('请输入文件名', true); $('#sopName').focus(); return; }
