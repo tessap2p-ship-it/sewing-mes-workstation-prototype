@@ -233,6 +233,8 @@
   .input-wrap input{flex:1;height:100%;font-size:14px}
   .input-wrap input::placeholder{color:#4E5A66}
   .login__row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 22px;font-size:12px;color:var(--dim)}
+  .bind-procs{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+  .bind-procs .check{font-size:12px;color:var(--dim);min-width:0}
   .check{display:flex;align-items:center;gap:7px;cursor:pointer}
   .check input{appearance:none;width:15px;height:15px;border:1px solid var(--line-2);border-radius:2px;background:var(--panel);position:relative}
   .check input:checked{background:var(--amber);border-color:var(--amber)}
@@ -1270,7 +1272,7 @@
         <p>工序管理只读展示当前工位绑定的工序、标准工时、绑定 SOP 与绑定状态（含「当前」标记），提供「同步工序」拉取动作，<strong>不可在工位机增删改</strong>；关于本机展示设备编码、固件、IP、掩码、网关、MAC 与传感器状态，服务器地址与端口可现场修改（实施需要），并可重启终端或恢复初始数据。</p>
 
         <h3>4.11 SOP 列表与播放</h3>
-        <p>页首置顶「当前工序的绑定作业文件」卡片：已绑定则显示文件名并提供「优先播放」，未绑定则明确写出「选填，不影响本道工序正常生产」——工位与 SOP 是绑定关系，但绑定不是必填项。下方列表按文件名称搜索，含全部已下发文件（含未绑定工序的），列下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成。</p>
+        <p>页首置顶「当前工序的绑定作业文件」卡片：已绑定则显示文件名并提供「优先播放」，未绑定则明确写出「选填，不影响本道工序正常生产」——工位与 SOP 是绑定关系，但绑定不是必填项。下方列表按文件名称搜索，含全部已下发文件（含未绑定工序的），列下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成：既可在工序表单里选 SOP，也可在上传弹层里勾选要关联的工序（多选、会替换原绑定），两种方式选填、写入同一份绑定关系。</p>
 
         <h3>4.12 个人资料 / 退出</h3>
         <p>姓名、手机、邮箱可编辑并保存，保存后顶栏账号名同步；账号与上岗日期只读；底部提供退出登录。</p>
@@ -1281,7 +1283,7 @@
           <tr><th style="width:132px">视图</th><th>内容</th></tr>
           <tr><td>概览</td><td>在线工位数、本班报工、本班底线告警、待处理呼叫四项指标；工位机终端台账（编码 / 工位 / IP / 固件 / 状态）；最近呼叫列表。</td></tr>
           <tr><td>人员与角色</td><td>员工增删改查 + 搜索分页；角色的新建 / 重命名 / 删除与 8 项权限勾选。被员工占用的角色禁止删除，改名后已用该角色的员工自动同步。</td></tr>
-          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP（绑定为选填，工序可不挂作业文件）；SOP 文件登记与删除（被工序引用的文件禁止删除）。当前工位绑定工序受保护，不可删除。</td></tr>
+          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP（绑定为选填，工序可不挂作业文件）；上传 SOP 时可勾选关联工序（多选、替换原绑定，亦可不勾）。被工序引用的 SOP 禁止删除；当前工位绑定工序受保护，不可删除。</td></tr>
           <tr><td>告警方案模板</td><td>方案的新增 / 删除、名称·适用规格·阈值编辑（200–60,000 针校验）、恢复出厂默认，并列出每组方案被哪些在线终端占用。被占用的方案禁止删除（硬性拦截，提示占用终端编码），须等这些终端切换后方可删除；离线终端不阻塞。保存后立即下发到工位机右栏。</td></tr>
           <tr><td>设备与工位</td><td>终端台账（含每台终端正在使用的方案）、对在线终端远程下发方案切换、当前工位上下文（车间 / 产线 / 工位 / 产品 / 工序）与 MES 服务器地址。工位机顶栏显示的就是这里下发的值；远程切换后原方案的占用即被释放。</td></tr>
         </table>
@@ -2032,7 +2034,11 @@ function sopForm() {
     body: `<div class="field"><label>文件名</label>
         <div class="input-wrap"><input id="sopName" placeholder="如：合股机穿线作业指导.pdf" /></div>
       </div>
-      <div style="font-size:11.5px;color:var(--dim-2);margin-top:6px">原型仅登记文件信息，不做真实上传；登记后可在「工序与 SOP」里绑定到具体工序。</div>`,
+      <div class="field" style="margin-top:16px"><label>关联工序 <span style="font-weight:400;color:var(--dim-2)">· 选填，可多选</span></label>
+        <div class="bind-procs">${S.processes.map(p => `
+          <label class="check"><input type="checkbox" data-sop-proc="${p.code}" />${p.code} ${p.name}${p.sop ? ` <span style="color:var(--dim-2);font-size:10.5px">（现：${p.sop}）</span>` : ''}</label>`).join('') || '<span style="font-size:11.5px;color:var(--dim-2)">暂无工序，可稍后在工序管理中绑定</span>'}</div>
+      </div>
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:10px">原型仅登记文件信息，不做真实上传。勾选工序即上传后直接绑定（会替换其原绑定）；不勾选也能上传，之后可在「工序与 SOP」里绑定。</div>`,
     foot: `<button class="btn" data-action="close-overlay">取消</button>
            <button class="btn btn--primary" data-action="pc-save-sop">上传</button>`
   });
@@ -2717,7 +2723,7 @@ const ANNO = {
     name: 'PC 端 · 工序与 SOP',
     items: [
       { t: '.pc__nav', h: '五区导航', d: '工序与 SOP 合成一页，因为 SOP 是工序的属性而不是独立资产。', o: '点击切换分区。' },
-      { t: '#pcContent .toolbar', h: '新增与上传', d: '工序与 SOP 分两个入口，避免在一个表单里塞两种对象。绑定 SOP 是选填，工序不依赖作业文件也能下发。', o: '「+ 新增工序」填编码、名称、工时，SOP 可留空；「上传 SOP」单独登记文件。' },
+      { t: '#pcContent .toolbar', h: '新增与上传', d: '两个入口都能建立绑定，且都是选填：工序表单里选 SOP，上传表单里勾工序，双向写入同一份绑定关系。', o: '「+ 新增工序」SOP 可留空；「上传 SOP」可勾选工序直接绑定，不勾也能上传。' },
       { t: '#pcContent table', h: '工序列表', d: '绑定列显示每道工序引用的 SOP；被多道工序引用的文件在 SOP 库显示引用数，删除时受保护。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
       { t: '.pc__back', h: '返回工位机', d: '改完即可到工位机「设置 → 工序管理」核对结果。', o: '点击关闭后台。' }
     ]
@@ -2950,9 +2956,12 @@ document.addEventListener('click', e => {
     case 'pc-save-sop': {
       const name = ($('#sopName').value || '').trim();
       if (!name) { toast('请输入文件名', true); $('#sopName').focus(); return; }
+      if (S.sops.some(x => x.name === name)) { toast('已存在同名 SOP：' + name, true); $('#sopName').focus(); return; }
+      const picked = $$('#modalRoot [data-sop-proc]:checked').map(cb => cb.dataset.sopProc);
       S.sops.unshift({ id: Date.now(), name, date: stamp(demoNow(), true), size: '—' });
+      picked.forEach(code => { const p = S.processes.find(x => x.code === code); if (p) p.sop = name; });
       closeOverlay(); refreshAdmin(); save();
-      toast('已登记 SOP：' + name);
+      toast(picked.length ? `已登记并绑定 ${picked.length} 道工序：${name}` : '已登记 SOP（暂未绑定工序）：' + name);
       break;
     }
     case 'pc-del-sop': {
