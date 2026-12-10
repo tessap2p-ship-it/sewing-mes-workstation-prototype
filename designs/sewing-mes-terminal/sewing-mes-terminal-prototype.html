@@ -315,6 +315,13 @@
   .perm--ro:hover{border-color:var(--line)}
   .ro-hint{font-size:11px;color:var(--dim-2);letter-spacing:.02em;padding:3px 8px;border:1px dashed var(--line-2);border-radius:2px}
 
+  .sop-bind{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:var(--r);background:var(--panel);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px}
+  .sop-bind__ico{width:34px;height:34px;border-radius:8px;background:var(--amber-soft);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sop-bind__ico svg{width:18px;height:18px;stroke:var(--amber)}
+  .sop-bind__main{flex:1;min-width:0}
+  .sop-bind__main .lbl{font-size:10.5px;color:var(--dim-2);letter-spacing:.04em}
+  .sop-bind__main .name{font-size:14px;color:var(--txt);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sop-bind__main .name.opt{font-weight:400;color:var(--dim-2)}
   .kv{display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
   .kv div{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
   .kv div:nth-child(odd){color:var(--dim-2);background:rgba(255,255,255,.012)}
@@ -865,6 +872,7 @@
           <span class="meta">由 PC 端工序管理下发 · 支持离线缓存</span>
         </header>
         <div style="flex:1;padding:18px 24px;overflow:auto">
+          <div class="sop-bind" id="sopBind"></div>
           <div class="toolbar">
             <div class="search">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4 4"/></svg>
@@ -1107,7 +1115,7 @@
           <tr><td rowspan="2">工艺资料</td><td>SOP 查看</td><td><span class="tagx">工位机</span></td><td>P1</td>
             <td>按工序检索作业指导文件，支持循环播放，避免工人翻纸质工艺卡</td><td>SOP 列表 / 播放</td></tr>
           <tr><td>工序与 SOP 绑定</td><td><span class="tagx">PC 端</span></td><td>P1</td>
-            <td>工序维护编码、名称与标准工时，可从 SOP 库绑定或解绑；被工序引用的文件禁止删除，当前工位绑定的工序受保护</td><td>工序与 SOP</td></tr>
+            <td>工序维护编码、名称与标准工时，可从 SOP 库绑定或解绑，绑定为选填、不影响工序下发；工位机按当前工序优先展示绑定文件。被工序引用的文件禁止删除，当前工位绑定的工序受保护</td><td>工序与 SOP</td></tr>
 
           <tr><td rowspan="2">账号</td><td>登录 / 登出</td><td><span class="tagx">工位机</span></td><td>P0</td>
             <td>账号由 PC 端下发，数据归属到人；退出需二次确认，避免交接班误退</td><td>登录页</td></tr>
@@ -1262,7 +1270,7 @@
         <p>工序管理只读展示当前工位绑定的工序、标准工时、绑定 SOP 与绑定状态（含「当前」标记），提供「同步工序」拉取动作，<strong>不可在工位机增删改</strong>；关于本机展示设备编码、固件、IP、掩码、网关、MAC 与传感器状态，服务器地址与端口可现场修改（实施需要），并可重启终端或恢复初始数据。</p>
 
         <h3>4.11 SOP 列表与播放</h3>
-        <p>按文件名称搜索，列表含下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成。</p>
+        <p>页首置顶「当前工序的绑定作业文件」卡片：已绑定则显示文件名并提供「优先播放」，未绑定则明确写出「选填，不影响本道工序正常生产」——工位与 SOP 是绑定关系，但绑定不是必填项。下方列表按文件名称搜索，含全部已下发文件（含未绑定工序的），列下载时间、大小与「播放 / 删除」。播放层为图 + 三步作业指引（取空梭芯 → 装满梭芯引线 → 试缝后清零），底部提供播放、进度、页码与循环开关。SOP 文件的上传与工序绑定在 PC 端完成。</p>
 
         <h3>4.12 个人资料 / 退出</h3>
         <p>姓名、手机、邮箱可编辑并保存，保存后顶栏账号名同步；账号与上岗日期只读；底部提供退出登录。</p>
@@ -1273,7 +1281,7 @@
           <tr><th style="width:132px">视图</th><th>内容</th></tr>
           <tr><td>概览</td><td>在线工位数、本班报工、本班底线告警、待处理呼叫四项指标；工位机终端台账（编码 / 工位 / IP / 固件 / 状态）；最近呼叫列表。</td></tr>
           <tr><td>人员与角色</td><td>员工增删改查 + 搜索分页；角色的新建 / 重命名 / 删除与 8 项权限勾选。被员工占用的角色禁止删除，改名后已用该角色的员工自动同步。</td></tr>
-          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP；SOP 文件登记与删除（被工序引用的文件禁止删除）。当前工位绑定工序受保护，不可删除。</td></tr>
+          <tr><td>工序与 SOP</td><td>工序增删改、标准工时、绑定 / 解绑 SOP（绑定为选填，工序可不挂作业文件）；SOP 文件登记与删除（被工序引用的文件禁止删除）。当前工位绑定工序受保护，不可删除。</td></tr>
           <tr><td>告警方案模板</td><td>方案的新增 / 删除、名称·适用规格·阈值编辑（200–60,000 针校验）、恢复出厂默认，并列出每组方案被哪些在线终端占用。被占用的方案禁止删除（硬性拦截，提示占用终端编码），须等这些终端切换后方可删除；离线终端不阻塞。保存后立即下发到工位机右栏。</td></tr>
           <tr><td>设备与工位</td><td>终端台账（含每台终端正在使用的方案）、对在线终端远程下发方案切换、当前工位上下文（车间 / 产线 / 工位 / 产品 / 工序）与 MES 服务器地址。工位机顶栏显示的就是这里下发的值；远程切换后原方案的占用即被释放。</td></tr>
         </table>
@@ -1343,7 +1351,7 @@
         <h3>5.3 设计标注</h3>
         <p>左下角「设计标注」默认开启：每个可操作元素浮出蓝色编号圆点，右侧同步列出本页全部点位，编号与界面位置一一对应。每条分「设计」与「操作」两段，前者说明为什么这样设计，后者说明现场怎么点。</p>
         <ul>
-          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 77 处点位。</li>
+          <li><strong>范围。</strong>每页编号从 1 起，覆盖工位机 12 个界面（登录、工作台、设置三分页、个人资料、SOP、告警蒙板、缺料呼叫、其它异常、呼叫记录、阈值查看）与 PC 端 5 个视图，共 78 处点位。</li>
           <li><strong>定位。</strong>点编号或右侧条目，对应元素出现琥珀色描边并高亮，便于讲解时指认；点编号只做定位，不会误触发该元素本身的动作。</li>
           <li><strong>打印。</strong>标注开启时按 ⌘P / Ctrl+P 输出「页面名 + 编号 + 设计 / 操作」的 A4 对照表；关闭标注或打开本文档时打印的是本说明，两套输出互不干扰。</li>
           <li><strong>边界。</strong>普通编辑弹窗（新增员工、方案设置等）与说明文档打开时不显示标注，避免圆点浮在弹窗上造成误读。</li>
@@ -1478,10 +1486,10 @@ function seed() {
       { id: 5, name: '设备工程师', perms: ['底线监测', '其它异常', '工序管理', 'SOP 管理'] }
     ],
     processes: [
-      { code: '合股-04', name: '倍捻合股', time: '2.4 min/件', sop: '合股机穿线作业指导.pdf', bind: true },
-      { code: '捻线-02', name: '一次捻线', time: '1.8 min/件', sop: '捻线机作业标准.pdf', bind: true },
-      { code: '并线-01', name: '并线', time: '1.2 min/件', sop: '并线张力调整.pdf', bind: false },
-      { code: '摇纱-03', name: '摇纱成筒', time: '0.9 min/件', sop: '摇纱机点检表.pdf', bind: true }
+      { code: '合股-04', name: '倍捻合股', time: '2.4 min/件', sop: '合股机穿线作业指导.pdf' },
+      { code: '捻线-02', name: '一次捻线', time: '1.8 min/件', sop: '断线处理与接头规范.pdf' },
+      { code: '并线-01', name: '并线', time: '1.2 min/件', sop: '' },
+      { code: '摇纱-03', name: '摇纱成筒', time: '0.9 min/件', sop: '工位机班前点检表.pdf' }
     ],
     sops: [
       { id: 1, name: '底线更换标准作业 SOP.pdf', date: '2024-05-12 09:20', size: '1.8 MB' },
@@ -2135,8 +2143,8 @@ function roleForm(id) {
 /* ---------------- 工序表单 ---------------- */
 function procForm(code) {
   const p = code ? S.processes.find(x => x.code === code) : null;
-  const sopOpts = ['<option value="">不绑定</option>']
-    .concat(S.sops.map(s => `<option value="${s.name}" ${p && p.sop === s.name ? 'selected' : ''}>${s.name}</option>`))
+  const sopOpts = ['<option value="">不绑定（选填）</option>']
+    .concat(S.sops.map(s => `<option value="${s.name}" ${p && p.sop === s.name ? 'selected' : ''}>${s.name}${S.processes.filter(x => x.sop === s.name && x.code !== (p && p.code)).length ? ' · 已绑定其他工序' : ''}</option>`))
     .join('');
   sheet({
     title: p ? '编辑工序' : '新增工序',
@@ -2150,11 +2158,11 @@ function procForm(code) {
         <div class="field"><label>标准工时</label>
           <div class="input-wrap"><input id="pcTime" value="${p ? p.time : ''}" placeholder="如：2.4 min/件" /></div>
         </div>
-        <div class="field"><label>绑定 SOP</label>
+        <div class="field"><label>绑定 SOP <span style="font-weight:400;color:var(--dim-2)">· 选填</span></label>
           <select class="sel" id="pcSop">${sopOpts}</select>
         </div>
       </div>
-      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">绑定 SOP 后，操作工可在「SOP 指导」里直接播放该工序的作业文件；不同工序可绑定同一份 SOP。</div>`,
+      <div style="font-size:11.5px;color:var(--dim-2);margin-top:12px">绑定为选填：留空即不绑定，不影响工序下发；绑定后操作工可在工位机「SOP 指导」里优先看到该工序的作业文件。一份 SOP 可绑定多道工序。</div>`,
     foot: `<button class="btn" data-action="close-overlay">取消</button>
            <button class="btn btn--primary" data-action="save-proc" data-code="${code || ''}">保存</button>`
   });
@@ -2277,8 +2285,8 @@ function processHTML(mode = 'station') {
           <td class="mono-cell">${p.code}</td>
           <td>${p.name}${p.code === CTX.process ? ' <span class="tag tag--live">当前</span>' : ''}</td>
           <td class="mono-cell">${p.time}</td>
-          <td style="color:${p.sop ? 'var(--dim)' : 'var(--dim-2)'}">${p.sop || '—'}</td>
-          <td><span class="tag ${p.bind ? 'tag--live' : ''}">${p.bind ? '已绑定' : '未绑定'}</span></td>
+          <td style="color:${p.sop ? 'var(--dim)' : 'var(--dim-2)'}">${p.sop || '<span style="color:var(--dim-2)">未绑定 · 选填</span>'}</td>
+          <td><span class="tag ${p.sop ? 'tag--live' : ''}">${p.sop ? '已绑定' : '未绑定'}</span></td>
           ${isPC ? `<td>
             <button class="link" data-action="edit-proc" data-code="${p.code}">编辑</button>
             <button class="link link--danger" data-action="del-proc" data-code="${p.code}">删除</button>
@@ -2340,6 +2348,19 @@ function renderProfile() {
 
 /* ---------------- SOP ---------------- */
 function renderSop() {
+  const curProc = S.processes.find(p => p.code === CTX.process);
+  const boundName = curProc && curProc.sop;
+  const boundFile = boundName && S.sops.find(s => s.name === boundName);
+  const bindBox = $('#sopBind');
+  if (bindBox) bindBox.innerHTML = `
+    <div class="sop-bind__ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></div>
+    <div class="sop-bind__main">
+      <div class="lbl">当前工序 · ${CTX.process}${curProc ? ' ' + curProc.name : ''} 的绑定作业文件</div>
+      ${boundName
+        ? `<div class="name">${boundName}</div>`
+        : `<div class="name opt">未绑定作业文件 · 选填，不影响本道工序正常生产</div>`}
+    </div>
+    ${boundFile ? `<button class="btn btn--primary" data-action="play-sop" data-id="${boundFile.id}">优先播放</button>` : ''}`;
   const q = S.sopQuery.toLowerCase();
   const list = S.sops.filter(s => !q || s.name.toLowerCase().includes(q));
   const rows = list.length ? list.map((s, i) => `
@@ -2625,9 +2646,10 @@ const ANNO = {
   'st:sop': {
     name: 'SOP 指导文件',
     items: [
-      { t: '#sopSearch', h: '文件搜索', d: '车间里按款号或工序名找文件，比翻列表快。', o: '输入关键字即时过滤，清空恢复全部。' },
+      { t: '#sopBind', h: '当前工序绑定文件', d: '把本工序绑定的作业文件提到最前，绑定关系在现场一眼可见；未绑定时明确写出「选填」，不让操作工误以为缺文件。', o: '已绑定点「优先播放」直接看；未绑定则跳过，到下方列表找其它资料。' },
+      { t: '#sopSearch', h: '文件搜索', d: '工序与 SOP 是绑定关系但不是死的：没绑定的文件也能在这里按名称找到，比翻列表快。', o: '输入关键字即时过滤，清空恢复全部。' },
       { t: '#loopBtn', h: '循环播放', d: '工艺视频需要反复看，默认开启循环省得每次手动重播。', o: '点击切换开 / 关，按钮文案同步变化。' },
-      { t: '#sopTable', h: '文件列表', d: '只列与本工位工序绑定的文件，由 PC 端工序管理下发，支持离线缓存。', o: '点行内「查看」打开预览；断网时读本地缓存。' }
+      { t: '#sopTable', h: '文件列表', d: '列全部已下发文件（含未绑定工序的），由 PC 端工序管理维护，支持离线缓存。', o: '点行内「播放」打开预览；断网时读本地缓存。' }
     ]
   },
   alarm: {
@@ -2695,8 +2717,8 @@ const ANNO = {
     name: 'PC 端 · 工序与 SOP',
     items: [
       { t: '.pc__nav', h: '五区导航', d: '工序与 SOP 合成一页，因为 SOP 是工序的属性而不是独立资产。', o: '点击切换分区。' },
-      { t: '#pcContent .toolbar', h: '新增与上传', d: '工序与 SOP 分两个入口，避免在一个表单里塞两种对象。', o: '「+ 新增工序」填编码、名称、工时并绑定 SOP；「上传 SOP」单独登记文件。' },
-      { t: '#pcContent table', h: '工序列表', d: '显示 SOP 绑定关系，一眼看出哪道工序还没有作业指导。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
+      { t: '#pcContent .toolbar', h: '新增与上传', d: '工序与 SOP 分两个入口，避免在一个表单里塞两种对象。绑定 SOP 是选填，工序不依赖作业文件也能下发。', o: '「+ 新增工序」填编码、名称、工时，SOP 可留空；「上传 SOP」单独登记文件。' },
+      { t: '#pcContent table', h: '工序列表', d: '绑定列显示每道工序引用的 SOP；被多道工序引用的文件在 SOP 库显示引用数，删除时受保护。', o: '行内可编辑、删除；当前工位正在使用的工序受保护。' },
       { t: '.pc__back', h: '返回工位机', d: '改完即可到工位机「设置 → 工序管理」核对结果。', o: '点击关闭后台。' }
     ]
   },
@@ -3034,7 +3056,7 @@ document.addEventListener('click', e => {
       const sop = $('#pcSop').value;
       if (!code || !name) { toast('工序编码与名称不能为空', true); return; }
       if (!old && S.processes.some(p => p.code === code)) { toast('工序编码「' + code + '」已存在', true); return; }
-      const data = { code, name, time: time || '—', sop, bind: !!sop };
+      const data = { code, name, time: time || '—', sop };
       if (old) Object.assign(S.processes.find(p => p.code === old), data);
       else S.processes.push(data);
       closeOverlay(); refreshAdmin(); save();
